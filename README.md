@@ -126,3 +126,7 @@ open --env AMANA_DATA_DIR=/tmp/amana "dist/Amana.app"
 | `extension` | L'extension Chrome, sans étape de construction |
 
 Le projet n'utilise aucune dépendance externe.
+
+## Licence
+
+Amana est distribué sous licence [MIT](LICENSE).
