@@ -72,6 +72,8 @@ public struct Item: Codable, Identifiable, Hashable {
     public var environment = Environment.none
     public var tags: [String] = []
     public var isFavorite = false
+    /// Remplir dès l'ouverture du site, sans clic. Désactivé par défaut.
+    public var autoFills = false
     public var expiresAt: Date?
     public var createdAt = Date()
     public var updatedAt = Date()
@@ -95,6 +97,7 @@ public struct Item: Codable, Identifiable, Hashable {
         database = try value(.database, ""); engine = try value(.engine, "postgresql"); privateKey = try value(.privateKey, "")
         totp = try value(.totp, ""); notes = try value(.notes, ""); environment = try value(.environment, .none)
         tags = try value(.tags, []); isFavorite = try value(.isFavorite, false)
+        autoFills = try value(.autoFills, false)
         expiresAt = try c.decodeIfPresent(Date.self, forKey: .expiresAt)
         createdAt = try value(.createdAt, Date()); updatedAt = try value(.updatedAt, createdAt)
         passwordChangedAt = try value(.passwordChangedAt, createdAt)

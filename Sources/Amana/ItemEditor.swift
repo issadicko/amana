@@ -33,6 +33,14 @@ struct ItemEditor: View {
                             .foregroundStyle(badURL == nil ? Color.secondary : Theme.bad)
                     }
                 }
+                if item.kind == .login {
+                    Section {
+                        Toggle("Remplir dès l'ouverture du site", isOn: $item.autoFills)
+                    } footer: {
+                        Text("Sans clic, sur les adresses exactes ci-dessus et en https seulement. Évite cette option pour ta banque ou ta messagerie : un site piraté pourrait lire le mot de passe.")
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 if item.kind == .server || item.kind == .database { machine }
                 Section("Classement") {
                     Picker("Environnement", selection: $item.environment) { ForEach(Item.Environment.allCases) { Text($0.title).tag($0) } }

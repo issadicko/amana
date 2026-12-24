@@ -19,7 +19,7 @@ func add(_ kind: Item.Kind, _ title: String, _ user: String, _ password: String,
     edit(&item)
     items.append(item)
 }
-add(.login, "Boutique (essai)", "awa@exemple.test", "Fictif-Boutique-2026!", ["http://localhost:8791"]) { $0.totp = "JBSWY3DPEHPK3PXP"; $0.environment = .development }
+add(.login, "Boutique (essai)", "awa@exemple.test", "Fictif-Boutique-2026!", ["http://localhost:8791"]) { $0.totp = "JBSWY3DPEHPK3PXP"; $0.environment = .development; $0.autoFills = true }
 add(.login, "GitHub", "awa-demo", rules.generate(), ["https://github.com"]) { $0.isFavorite = true; $0.totp = "JBSWY3DPEHPK3PXP"; $0.lastUsedAt = day(-0.1); $0.tags = ["code"] }
 add(.login, "Messagerie", "awa@exemple.test", "bonjour2024", ["https://mail.exemple.test"]) { $0.lastUsedAt = day(-1) }
 add(.login, "Forum", "awa", "bonjour2024", ["https://forum.exemple.test"])

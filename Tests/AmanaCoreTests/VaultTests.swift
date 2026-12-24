@@ -252,6 +252,20 @@ final class VaultTests: XCTestCase {
         XCTAssertEqual(proposal?.existing?.id, separate.id)
     }
 
+    func testAutofillNeedsTheOption() async throws {
+        let (store, bridge, item) = try await makeBridge()
+        let request = BridgeRequest(type: "autofill", url: "https://boutique.test")
+        XCTAssertNil(bridge.handle(request, from: chrome).password)
+        var automatic = item
+        automatic.autoFills = true
+        try store.save(automatic)
+        XCTAssertEqual(bridge.handle(request, from: chrome).password, "secret-boutique")
+        XCTAssertEqual(bridge.handle(request, from: chrome).password, "secret-boutique")
+        XCTAssertEqual(store.data.log.filter { $0.action == .filled }.count, 1, "Un rechargement n'ajoute pas de ligne")
+        store.lock()
+        XCTAssertEqual(bridge.handle(request, from: chrome).error, "locked")
+    }
+
     func testAddSite() async throws {
         let store = makeStore()
         _ = try await store.create(password: password)

@@ -8,7 +8,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message.type === "openPopup") chrome.action.openPopup({ windowId: sender.tab.windowId }).catch(() => {});
   if (message.type === "username") remember(sender, message.username);
   if (message.type === "capture") capture(sender, message);
-  if (["suggest", "use", "generate", "unlock"].includes(message.type)) {
+  if (["suggest", "use", "generate", "unlock", "autofill"].includes(message.type)) {
     propose(sender, message).then(reply, () => reply({ ok: false }));
     return true;
   }
@@ -24,9 +24,11 @@ async function propose(sender, { type, id, code, limit }) {
     const { ok, error, items = [] } = await native({ type, url: sender.origin });
     return { ok, error, items: items.map(({ id, title, subtitle, hasPassword, hasCode }) => ({ id, title, subtitle, hasPassword, hasCode })) };
   }
-  const answer = await native(type === "generate" ? { type, url: sender.origin, limit } : { type: code ? "code" : "credentials", id, url: sender.origin });
-  if (!answer.ok) return { ok: false, message: answer.message };
-  const values = { origin: sender.origin, username: answer.username, password: answer.password, code: answer.code, isNew: type === "generate" };
+  // Sans clic : seulement la page principale, et pas une page préchargée que l'utilisateur ne voit pas.
+  if (type === "autofill" && (sender.frameId !== 0 || sender.documentLifecycle !== "active")) return { ok: false };
+  const answer = await native(type === "autofill" ? { type, url: sender.origin } : type === "generate" ? { type, url: sender.origin, limit } : { type: code ? "code" : "credentials", id, url: sender.origin });
+  if (!answer.ok) return { ok: false, error: answer.error, message: answer.message };
+  const values = { origin: sender.origin, username: answer.username, password: answer.password, code: answer.code, isNew: type === "generate", isQuiet: type === "autofill" };
   // `documentId` vise le document qui a fait la demande : si la page a changé, Chrome refuse.
   const [{ result }] = await chrome.scripting.executeScript({
     target: { tabId: sender.tab.id, documentIds: [sender.documentId] },

@@ -15,6 +15,22 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(SiteMatcher.origin("https://a.test:8443/x?token=1"), "https://a.test:8443")
     }
 
+    func testAutomaticItem() {
+        var item = Item(title: "Outil", username: "awa", password: "p", urls: ["https://exemple.com", "http://intranet.test", "http://localhost:3000"])
+        XCTAssertNil(SiteMatcher.automaticItem(for: "https://exemple.com", in: [item]), "L'option est désactivée par défaut")
+        item.autoFills = true
+        for page in ["https://exemple.com", "https://www.exemple.com/login", "http://localhost:3000"] {
+            XCTAssertEqual(SiteMatcher.automaticItem(for: page, in: [item])?.id, item.id, page)
+        }
+        for page in ["https://rh.exemple.com", "http://exemple.com", "http://intranet.test", "https://exemple.com:8443", "http://localhost:4000", "https://exemple.com.pirate.net", "null"] {
+            XCTAssertNil(SiteMatcher.automaticItem(for: page, in: [item]), page)
+        }
+        var second = item; second.id = UUID()
+        XCTAssertNil(SiteMatcher.automaticItem(for: "https://exemple.com", in: [item, second]), "Deux comptes : l'utilisateur choisit")
+        second.deletedAt = Date()
+        XCTAssertNotNil(SiteMatcher.automaticItem(for: "https://exemple.com", in: [item, second]))
+    }
+
     func testDomain() {
         for (url, domain) in [("https://rh.example.com", "example.com"), ("https://a.b.example.com:8443", "example.com"), ("https://example.com", "example.com"),
                               ("https://rh.ministere.gov.bf", "ministere.gov.bf"), ("https://mail.orange.bf", "orange.bf")] {

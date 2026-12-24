@@ -215,6 +215,7 @@ struct ItemDetail: View {
                         if let link = URL(string: url), ["http", "https"].contains(link.scheme) { Link(url, destination: link).foregroundStyle(Theme.accentText) } else { Text(url) }
                     }
                 }
+                if item.autoFills { LabeledContent("Remplissage") { Label("Dès l'ouverture du site", systemImage: "bolt.fill") } }
                 if !item.host.isEmpty { field("Serveur", item.host + (item.port.isEmpty ? "" : ":\(item.port)")) }
                 if !item.database.isEmpty { field("Base", item.database) }
                 if let connection = item.connection { field("Connexion", connection, monospaced: true) }

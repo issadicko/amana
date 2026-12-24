@@ -58,8 +58,9 @@ globalThis.amana ??= (() => {
 
   // Passe par le setter natif : React et Vue ignorent une simple affectation de `value`.
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
-  const type = (el, value) => {
-    el.focus();
+  const type = (el, value, isQuiet) => {
+    // Un remplissage sans clic ne déplace pas le curseur de l'utilisateur.
+    if (!isQuiet) el.focus();
     setter.call(el, value);
     el.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertText", data: value }));
     el.dispatchEvent(new Event("change", { bubbles: true }));
@@ -72,14 +73,22 @@ globalThis.amana ??= (() => {
       return { origin: location.origin, user: !!user, password: passwords.length > 0, login: !!(current ?? user), code: !!code };
     },
     // `origin` est relu ici : la page a pu changer depuis la demande.
-    fill({ origin, username, password, code, isNew }) {
+    fill({ origin, username, password, code, isNew, isQuiet }) {
       if (location.origin !== origin) return false;
       const fields = find();
+      // L'utilisateur a pu commencer à taper pendant l'attente.
+      if (isQuiet && !this.canAutofill()) return false;
       if (code) { if (fields.code) type(fields.code, code); return !!fields.code; }
-      if (fields.user && username) type(fields.user, username);
+      if (fields.user && username) type(fields.user, username, isQuiet);
       const targets = isNew ? (fields.fresh.length ? fields.fresh : fields.passwords) : fields.current ? [fields.current] : fields.passwords.slice(0, 1);
-      if (password) for (const el of targets) type(el, password);
+      if (password) for (const el of targets) type(el, password, isQuiet);
       return !!(fields.user || targets.length);
+    },
+    /** Le champ à remplir sans clic : formulaire de connexion visible et vide. `undefined` sinon. */
+    canAutofill() {
+      const { user, current, fresh } = find();
+      const shown = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true });
+      return current && !fresh.length && !current.value && !user?.value && shown(current) && (!user || shown(user)) ? current : undefined;
     },
     // Ce que l'utilisateur vient de taper, au moment de l'envoi.
     typed() {

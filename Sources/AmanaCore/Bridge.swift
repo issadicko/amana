@@ -124,6 +124,15 @@ public final class Bridge {
                 response.password = item.password
             }
             try store.recordUse(item.id, .filled, source: "\(browser.name), \(SiteMatcher.host(url) ?? url)")
+        case "autofill":
+            guard let url = request.url, let item = SiteMatcher.automaticItem(for: url, in: store.items) else { return .failure("denied", "Aucun remplissage automatique ici.") }
+            response.username = item.username
+            response.password = item.password
+            // Une page rechargée dix fois ne doit pas remplir le journal.
+            let last = store.data.log.last { $0.itemID == item.id && $0.action == .filled }
+            if last.map({ Date().timeIntervalSince($0.date) > 600 }) ?? true {
+                try store.recordUse(item.id, .filled, source: "\(browser.name), \(SiteMatcher.host(url) ?? url), automatique")
+            }
         case "copy":
             // L'app copie elle-même : le secret ne passe pas par le navigateur.
             guard let item = request.id.flatMap(store.item), item.deletedAt == nil else { return .failure("denied", "Accès introuvable.") }

@@ -75,6 +75,17 @@ public enum SiteMatcher {
         item.kind != .note && item.deletedAt == nil && item.urls.contains { matches(saved: $0, page: page) }
     }
 
+    /// Accès à remplir sans clic. Règle plus stricte que `matches` : hôte exact, page chiffrée ou locale, un seul candidat.
+    public static func automaticItem(for page: String, in items: [Item]) -> Item? {
+        guard let site = parse(page), site.scheme == "https" || ["localhost", "127.0.0.1", "[::1]", "::1"].contains(site.host) else { return nil }
+        let target = host(page)
+        let found = items.filter { item in
+            item.autoFills && item.kind == .login && item.deletedAt == nil && !item.password.isEmpty
+                && item.urls.contains { host($0) == target && matches(saved: $0, page: page) }
+        }
+        return found.count == 1 ? found[0] : nil
+    }
+
     /// Accès utilisables sur une page. L'hôte exact passe devant, puis le dernier utilisé.
     public static func items(for page: String, in items: [Item]) -> [Item] {
         let target = host(page)

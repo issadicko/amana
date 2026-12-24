@@ -58,6 +58,7 @@ Brave, Edge, Chromium et Vivaldi apparaissent aussi dans les réglages. Seul Chr
 | ⌘⇧L | Ouvrir l'extension, dans Chrome |
 
 - **Se connecter.** Clique dans le champ : Amana affiche tes comptes du site juste en dessous. Un clic remplit le formulaire. Au clavier, utilise ↓ puis ↩. Le bouton vert ouvre le menu complet.
+- **Remplir sans clic.** Dans un accès, active « Remplir dès l'ouverture du site ». Amana remplit alors le formulaire toute seule, mais ne l'envoie jamais.
 - **Créer un compte ou changer de mot de passe.** Clique dans le champ du nouveau mot de passe : Amana en propose un, solide, et remplit aussi la confirmation. Elle respecte la longueur maximale du champ.
 - **Partager un compte entre sous-domaines.** Avec un compte d'entreprise (Active Directory), le même mot de passe ouvre `rh.exemple.com` et `mail.exemple.com`. À la connexion sur le deuxième site, Amana propose de l'ajouter au premier accès, ou de couvrir tout `exemple.com`. « Compte séparé » garde un mot de passe propre à ce site. Pour des doublons existants, ouvre l'un d'eux et clique sur « Regrouper ».
 - **Retrouver un mot de passe généré.** S'il n'a pas été enregistré, il attend dans « Générés ». Amana garde les 30 derniers.
@@ -87,11 +88,13 @@ Chrome lance un petit relais, `AmanaHost`, qui transmet chaque demande à l'app 
 3. L'adresse de la page correspond à l'accès. `example.com` couvre `login.example.com`, mais pas `example.com.pirate.net`. Un accès https ne se remplit jamais sur une page http.
 4. Le coffre est ouvert.
 
-L'extension reçoit un seul mot de passe à la fois, et seulement après ton clic. Elle n'en stocke aucun.
+L'extension reçoit un seul mot de passe à la fois, et seulement après ton clic, sauf pour les accès où tu as activé le remplissage automatique. Elle n'en stocke aucun.
 
 Le menu affiché sous les champs vit dans la page, donc une page piégée pourrait essayer de le cacher pour voler un clic. Amana demande à Chrome si le menu est réellement visible. Elle ignore le clic si le menu est couvert, transparent, déformé ou affiché depuis moins de 0,4 seconde. La page ne peut pas lire le contenu du menu.
 
 Ce menu a un coût : si un pirate prend le contrôle de Chrome sur un site, il peut demander tes mots de passe de ce site-là, sans ton clic. Pour revenir au seul menu de l'extension, désactive « Proposer comptes et mots de passe sous les champs » dans Réglages > Navigateurs.
+
+Le remplissage automatique est désactivé par défaut, car un site piraté lirait le mot de passe sans attendre ton clic. Quand tu l'actives, Amana exige l'adresse exacte de l'accès, une page en https ou locale, un formulaire visible et vide dans la page principale, et un seul compte candidat. Ce réglage est propre à chaque accès : couper les propositions sous les champs ne le désactive pas.
 
 ### Ce qu'Amana ne protège pas
 

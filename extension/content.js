@@ -159,6 +159,34 @@
     event.stopImmediatePropagation();
   }, true);
 
+  // ---- Remplissage à l'ouverture, pour les accès où l'utilisateur a activé l'option
+  if (window.top === window) {
+    let asked, timer, mustRetry = false, attempts = 0;
+    const autofill = async () => {
+      if (document.visibilityState !== "visible") return;
+      const field = amana.canAutofill();
+      // Une seule demande par champ : si l'utilisateur l'efface, il reste vide.
+      // Cinq demandes au plus entre deux retours sur la page : un site qui redessine sans cesse son formulaire ne sollicite pas l'app en boucle.
+      if (!field || field === asked || attempts >= 5) return;
+      asked = field; attempts++;
+      const answer = await send({ type: "autofill" });
+      // Coffre verrouillé ou app fermée : on réessaie quand l'utilisateur revient sur la page.
+      mustRetry = ["locked", "not_running"].includes(answer?.error);
+    };
+    // Beaucoup de sites dessinent leur formulaire après le chargement.
+    const soon = () => {
+      attempts = 0;
+      if (mustRetry) { asked = undefined; mustRetry = false; }
+      clearTimeout(timer); timer = setTimeout(autofill, 250);
+    };
+    let isWaiting = false;
+    new MutationObserver(() => { if (!isWaiting) { isWaiting = true; setTimeout(() => { isWaiting = false; if (!asked?.isConnected) autofill(); }, 400); } })
+      .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden", "open"] });
+    addEventListener("focus", soon);
+    document.addEventListener("visibilitychange", soon);
+    soon();
+  }
+
   // ---- Enregistrement
   let last = "";
   const report = () => {
