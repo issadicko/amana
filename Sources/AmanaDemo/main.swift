@@ -29,6 +29,20 @@ add(.server, "Serveur de recette", "deploy", rules.generate()) { $0.host = "rece
 add(.database, "Base commandes", "app_orders", rules.generate()) { $0.host = "db1.exemple.test"; $0.port = "5432"; $0.database = "orders"; $0.environment = .production; $0.tags = ["paiement"] }
 add(.apiKey, "Passerelle SMS", "client-482", rules.generate(), ["https://api.sms.exemple.test"]) { $0.expiresAt = day(-3); $0.environment = .production }
 add(.note, "Code du portail", "", "") { $0.notes = "Bâtiment B, digicode 4 chiffres : demander à l'accueil." }
+if ProcessInfo.processInfo.environment["AMANA_DEMO_SET"] == "perso" {
+    // Coffre d'un particulier, pour les images du site.
+    items = []
+    add(.login, "Banque", "00451278", rules.generate(), ["https://banque.exemple.com"]) { $0.isFavorite = true; $0.tags = ["argent"] }
+    add(.login, "Boutique Awa", "awa@exemple.com", rules.generate(), ["https://boutique-awa.exemple"]) { $0.totp = "JBSWY3DPEHPK3PXP"; $0.lastUsedAt = day(-0.2); $0.isFavorite = true; $0.tags = ["achats"] }
+    add(.login, "École des enfants", "famille.traore", rules.generate(), ["https://ecole.exemple.com"]) { $0.tags = ["famille"] }
+    add(.login, "Électricité", "awa@exemple.com", "bonjour2024", ["https://electricite.exemple.com"]) { $0.tags = ["maison"] }
+    add(.login, "Impôts", "2 84 05 11", rules.generate(), ["https://impots.exemple.com"]) { $0.expiresAt = day(9); $0.tags = ["argent"] }
+    add(.login, "Messagerie", "awa@exemple.com", rules.generate(), ["https://mail.exemple.com"]) { $0.isFavorite = true }
+    add(.login, "Musique", "awa@exemple.com", "bonjour2024", ["https://musique.exemple.com"])
+    add(.note, "Code du portail", "", "") { $0.notes = "Bâtiment B." ; $0.tags = ["maison"] }
+    add(.login, "Santé", "awa.traore", rules.generate(), ["https://sante.exemple.com"]) { $0.tags = ["famille"] }
+    add(.server, "Wifi du salon", "admin", rules.generate()) { $0.host = "192.168.1.1"; $0.tags = ["maison"] }
+}
 let demo = items
 // Autorise d'avance un navigateur d'essai non signé, désigné par l'empreinte de son code (`codesign -dvvv`, ligne CDHash).
 let browser = ProcessInfo.processInfo.environment["AMANA_DEMO_BROWSER"].map { Browser(id: "empreinte/\($0)", name: "Navigateur d'essai", isSigned: false) }

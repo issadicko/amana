@@ -39,7 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         // Essais automatisés : ouvre un coffre fictif sans saisie. Ce code n'existe pas dans la version publiée.
         let environment = ProcessInfo.processInfo.environment
         if environment["AMANA_DATA_DIR"] != nil, let password = environment["AMANA_DEMO_PASSWORD"] {
-            Task { try? await model.store.unlock(password: password) }
+            Task {
+                try? await model.store.unlock(password: password)
+                if let title = environment["AMANA_DEMO_SHOW"] { showMainWindow(); model.selection = model.store.items.first { $0.title == title }?.id }
+            }
         }
         #endif
     }

@@ -4,13 +4,21 @@
 
 Amana est un gestionnaire d'accès pour macOS, avec une extension Chrome. Il garde tes mots de passe, tes serveurs, tes bases de données, tes clés d'API et tes notes dans un fichier chiffré.
 
+Site : [amana.dickode.net](https://amana.dickode.net)
+
 L'app n'appelle jamais le réseau. L'extension parle seulement à l'app de ton Mac.
 
 <img src="docs/app.jpg" width="760" alt="Fenêtre d'Amana avec des accès fictifs">
 
 ## Installer l'app
 
-Il faut macOS 14 ou plus récent, et Xcode.
+Il faut macOS 14 ou plus récent, sur puce Apple ou Intel.
+
+1. Télécharge [Amana.zip](https://github.com/issadicko/amana/releases/latest/download/Amana.zip), ouvre-le et glisse Amana dans Applications.
+2. Ouvre Amana. macOS la bloque, car l'app n'a pas été validée par Apple.
+3. Va dans Réglages Système > Confidentialité et sécurité, puis clique sur « Ouvrir quand même ».
+
+Pour construire l'app toi-même, il faut Xcode :
 
 ```bash
 git clone https://github.com/issadicko/amana.git && cd amana
@@ -22,10 +30,6 @@ git clone https://github.com/issadicko/amana.git && cd amana
 
 ```bash
 cp -R "dist/Amana.app" /Applications/
-```
-
-```bash
-open "/Applications/Amana.app"
 ```
 
 Au premier lancement, choisis un mot de passe maître. L'app affiche ensuite un code de secours, une seule fois. Range ce code hors du Mac : sans lui et sans mot de passe maître, personne ne peut rouvrir le coffre.
@@ -141,6 +145,7 @@ open --env AMANA_DATA_DIR=/tmp/amana "dist/Amana.app"
 | `Sources/AmanaHost` | Le relais lancé par Chrome |
 | `Sources/AmanaDemo` | Le générateur de coffre fictif |
 | `extension` | L'extension Chrome, sans étape de construction |
+| `docs` | Le site, publié par GitHub Pages |
 
 Le projet n'utilise aucune dépendance externe.
 

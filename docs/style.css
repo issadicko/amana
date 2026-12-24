@@ -1,0 +1,142 @@
+/* Atkinson Hyperlegible (Braille Institute, licence OFL) : dessinée pour distinguer l, 1, I, O et 0. */
+@font-face { font-family: Atkinson; src: url(fonts/next.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Atkinson Mono"; src: url(fonts/mono.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+/* Reem Kufi (licence OFL), réduite aux lettres du mot « أمانة ». */
+@font-face { font-family: "Amana Arabe"; src: url(fonts/amana-ar.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+
+:root {
+  --jade: #2fbf8f;
+  --jade-deep: #1f9b72;
+  --leaf: #0a6b4c;
+  --ink: #00251a;
+  --paper: #fff;
+  --mist: #e6f5ef;
+  --text: #12261f;
+  --soft: #4a6359;
+  --line: #cfe3da;
+  --alarm: #b3261e;
+  --out: cubic-bezier(.16, 1, .3, 1);
+  color-scheme: light;
+  accent-color: var(--leaf);
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; -webkit-text-size-adjust: 100%; }
+body { font: 400 1.125rem/1.6 Atkinson, system-ui, sans-serif; color: var(--text); background: var(--paper); }
+::selection { background: var(--ink); color: var(--jade); }
+:focus-visible { outline: 3px solid var(--leaf); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3 { line-height: 1.06; text-wrap: balance; }
+h1 { font-size: clamp(2.7rem, 7.4vw, 5.6rem); font-weight: 750; letter-spacing: -.035em; }
+h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); font-weight: 700; letter-spacing: -.028em; }
+h3 { font-size: 1.35rem; font-weight: 700; line-height: 1.25; }
+p { max-width: 62ch; text-wrap: pretty; }
+a { color: var(--leaf); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+section, footer, nav, .pitch { padding-inline: max(20px, calc((100vw - 1060px) / 2)); }
+section { padding-block: clamp(72px, 11vw, 136px); }
+.quiet { color: var(--soft); font-size: 1rem; }
+.skip { position: absolute; left: -999px; z-index: 5; padding: 10px 16px; background: var(--paper); }
+.skip:focus { left: 12px; top: 12px; }
+.button { display: inline-block; padding: 15px 26px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 650; text-decoration: none; transition: background .2s; }
+.button:hover { background: var(--leaf); }
+.button:active { translate: 0 1px; }
+
+/* ---- Ouverture : le vert de la carte de l'icône */
+.hero { position: relative; background: linear-gradient(var(--jade) calc(100% - clamp(120px, 22vw, 300px)), var(--paper) 0); color: var(--ink); overflow: clip; }
+.hero :focus-visible { outline-color: var(--ink); }
+nav { position: relative; display: flex; align-items: center; gap: clamp(14px, 3vw, 32px); padding-block: 20px; }
+nav a { color: var(--ink); font-weight: 550; text-decoration: none; padding-block: 8px; white-space: nowrap; }
+nav a:not(.brand):hover { text-decoration: underline; }
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; font-size: 1.3rem; font-weight: 750; }
+.word { position: absolute; top: 118px; right: max(20px, calc((100vw - 1060px) / 2)); font: 700 clamp(13rem, 25vw, 20rem)/1.35 "Amana Arabe"; color: #1f9b72; pointer-events: none; user-select: none; white-space: nowrap; }
+.pitch { position: relative; padding-block: clamp(44px, 6vw, 76px) clamp(44px, 5vw, 60px); }
+.pitch h1 { max-width: 11.5ch; }
+.pitch p { max-width: 46ch; margin-top: 26px; font-size: clamp(1.15rem, 1.9vw, 1.4rem); line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: 34px; }
+/* Une porte sombre percée d'une serrure. Elle s'ouvre sur l'app quand elle arrive à l'écran. */
+.window { position: relative; width: min(94vw, 1060px); margin-inline: auto; border-radius: 1.9% / 3.05%; background: var(--ink); box-shadow: 0 0 0 1px rgb(0 37 26 / .14), 0 22px 44px rgb(0 37 26 / .24); overflow: hidden; }
+.window img { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .js .window img {
+    mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="17"/><path d="M42 58h16l7 34H35z"/></svg>') center 32% / 40% no-repeat;
+    transition: mask-size 1.5s cubic-bezier(.75, 0, .2, 1) .15s, mask-position 1.5s cubic-bezier(.75, 0, .2, 1) .15s;
+  }
+  .js .window.open img { mask-size: 1100%; mask-position: center 50%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+
+.meaning { padding-block: clamp(56px, 8vw, 96px) 0; }
+.meaning p { max-width: 34ch; font-size: clamp(1.4rem, 3vw, 2.1rem); line-height: 1.35; }
+.meaning span { font: 700 1.15em/1 "Amana Arabe"; color: var(--leaf); margin-inline: .15em; }
+
+/* ---- Démonstration */
+.try { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(32px, 6vw, 88px); align-items: center; }
+.try h2 + p { margin-top: 22px; }
+.try .quiet { margin-top: 14px; }
+.browser { border-radius: 14px; background: var(--mist); overflow: hidden; box-shadow: 0 16px 40px rgb(0 37 26 / .16); }
+.bar { display: flex; align-items: center; gap: 14px; padding: 12px 16px; font-size: .95rem; color: var(--soft); }
+.dots { display: flex; gap: 6px; }
+.dots i { width: 11px; height: 11px; border-radius: 50%; background: #b5d3c6; }
+.address { flex: 1; padding: 4px 12px; border-radius: 7px; background: var(--paper); font-family: "Atkinson Mono", monospace; }
+.page { position: relative; display: grid; gap: 16px; padding: clamp(22px, 4vw, 40px); background: var(--paper); min-height: 372px; align-content: start; }
+.page label { display: grid; gap: 5px; font-weight: 600; font-size: 1rem; }
+.page input { width: 100%; padding: 11px 13px; border: 1.5px solid #8ba79b; border-radius: 9px; background: var(--paper); font: 400 1.05rem/1.4 Atkinson, sans-serif; color: var(--text); cursor: text; }
+.page input:focus { outline: 3px solid var(--jade); outline-offset: 0; border-color: var(--leaf); }
+.submit { justify-self: start; padding: 11px 20px; border: 0; border-radius: 9px; background: #dcebe4; font-weight: 600; }
+.submit:hover { background: #cbe1d7; }
+.menu { position: absolute; z-index: 1; width: min(300px, calc(100% - 44px)); padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 8px 24px rgb(0 37 26 / .2); }
+.menu button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: var(--mist); text-align: left; line-height: 1.35; }
+.menu button:hover { background: #cdeee0; }
+.menu b, .menu span { display: block; }
+.menu span { color: var(--soft); font-size: 1rem; }
+#demo-result { min-height: 1.6em; color: var(--leaf); font-weight: 600; }
+#demo-result button { border: 0; background: none; padding: 0; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+
+/* ---- Vraie ou fausse adresse */
+.spot { background: var(--mist); }
+.addresses { display: grid; margin-top: clamp(28px, 4vw, 48px); border-top: 2px solid var(--ink); }
+.addresses button { padding: clamp(14px, 2.4vw, 26px) 0; border: 0; border-bottom: 2px solid var(--ink); background: none; text-align: left; font: 500 clamp(1.62rem, 7.6vw, 5.2rem)/1.1 "Atkinson Mono", monospace; letter-spacing: -.035em; white-space: nowrap; transition: padding .35s var(--out), color .2s; }
+.addresses button:hover:not(:disabled) { padding-left: .22em; color: var(--leaf); }
+.addresses button:disabled { cursor: default; color: var(--text); }
+.addresses mark { background: var(--alarm); color: #fff; border-radius: .08em; }
+.verdict { min-height: 9.5em; padding-top: 26px; }
+.verdict strong { display: block; margin-bottom: 6px; font-size: 1.35rem; }
+
+/* ---- Usages */
+.uses dl { margin-top: clamp(32px, 5vw, 60px); border-bottom: 1px solid var(--line); }
+.uses dl div { display: grid; grid-template-columns: 5fr 6fr; gap: 8px clamp(32px, 6vw, 88px); padding-block: 24px; border-top: 1px solid var(--line); }
+dt { font-size: clamp(1.25rem, 2.2vw, 1.6rem); font-weight: 650; line-height: 1.25; letter-spacing: -.01em; text-wrap: balance; }
+dd { margin: 0; max-width: 56ch; }
+
+/* ---- Confiance */
+.trust { background: var(--ink); color: #dcefe7; }
+.trust h2 { color: var(--jade); }
+.trust a { color: var(--jade); }
+.trust :focus-visible { outline-color: var(--jade); }
+.trust ::selection { background: var(--jade); color: var(--ink); }
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 48px clamp(32px, 6vw, 88px); margin-top: clamp(36px, 5vw, 60px); }
+.trust h3 { color: #fff; }
+.trust ul { list-style: none; padding: 0; margin-top: 10px; }
+.trust li { padding-block: 15px; border-top: 1px solid #1d4a3b; }
+.trust li:first-child { border-top: 0; }
+
+/* ---- Installation */
+.install ol { list-style: none; counter-reset: step; padding: 0; margin-top: clamp(32px, 5vw, 60px); display: grid; gap: 44px; }
+.install li { counter-increment: step; display: grid; grid-template-columns: clamp(52px, 9vw, 110px) 1fr; }
+.install li > * { grid-column: 2; }
+.install li::before { content: counter(step); grid-row: 1 / span 5; font-size: clamp(3rem, 6vw, 4.6rem); font-weight: 750; line-height: .85; color: var(--jade-deep); }
+.install li p { margin-top: 8px; }
+.install li .button { justify-self: start; margin-top: 18px; }
+.install > .quiet { margin-top: 52px; }
+code { font: 500 .95em "Atkinson Mono", monospace; background: var(--mist); padding: .12em .4em; border-radius: 5px; overflow-wrap: anywhere; }
+
+footer { padding-block: 40px 56px; background: var(--mist); font-size: 1rem; color: var(--soft); display: grid; gap: 8px; }
+
+@media (max-width: 1020px) { .word { display: none; } }
+@media (max-width: 760px) {
+  .try, .columns, .uses dl div { grid-template-columns: 1fr; }
+  nav { gap: 16px; font-size: 1rem; }
+  nav a[href="#essayer"] { display: none; }
+  .verdict { min-height: 13em; }
+}
+@media (max-width: 420px) { nav a[href="#installer"] { display: none; } }
