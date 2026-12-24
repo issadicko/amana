@@ -126,6 +126,34 @@ public final class VaultStore: ObservableObject {
         try update { $0.generated = Array(($0.generated + [GeneratedPassword(origin: origin, password: password)]).suffix(Self.generatedLimit)) }
     }
 
+    /// Étend un accès à un autre site. Une adresse déjà couverte par la nouvelle est retirée.
+    public func addSite(_ url: String, to id: UUID, source: String = Product.name) throws {
+        guard var item = item(id) else { throw VaultError("Cet accès n'existe plus.") }
+        item.urls = item.urls.filter { !SiteMatcher.matches(saved: url, page: $0) } + [url]
+        try save(item, source: source)
+    }
+
+    /// Réunit des doublons dans un seul accès. Les autres vont à la corbeille : l'opération peut se défaire pendant 30 jours.
+    public func merge(_ others: [Item], into item: Item) throws {
+        var item = item
+        for other in others {
+            item.urls += other.urls.filter { !item.urls.contains($0) }
+            item.tags += other.tags.filter { !item.tags.contains($0) }
+            if item.totp.isEmpty { item.totp = other.totp }
+            if !other.notes.isEmpty, other.notes != item.notes { item.notes += (item.notes.isEmpty ? "" : "\n\n") + other.notes }
+            item.isFavorite = item.isFavorite || other.isFavorite
+        }
+        item.updatedAt = Date()
+        let merged = item, ids = Set(others.map(\.id))
+        try update { data in
+            for index in data.items.indices {
+                if data.items[index].id == merged.id { data.items[index] = merged }
+                if ids.contains(data.items[index].id) { data.items[index].deletedAt = Date() }
+            }
+            data.log.append(LogEntry(action: .updated, itemID: merged.id, title: merged.title, source: Product.name))
+        }
+    }
+
     public func toggleFavorite(_ id: UUID) throws {
         try update { data in data.items.firstIndex { $0.id == id }.map { data.items[$0].isFavorite.toggle() } }
     }

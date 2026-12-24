@@ -59,6 +59,7 @@ Brave, Edge, Chromium et Vivaldi apparaissent aussi dans les réglages. Seul Chr
 
 - **Se connecter.** Clique dans le champ : Amana affiche tes comptes du site juste en dessous. Un clic remplit le formulaire. Au clavier, utilise ↓ puis ↩. Le bouton vert ouvre le menu complet.
 - **Créer un compte ou changer de mot de passe.** Clique dans le champ du nouveau mot de passe : Amana en propose un, solide, et remplit aussi la confirmation. Elle respecte la longueur maximale du champ.
+- **Partager un compte entre sous-domaines.** Avec un compte d'entreprise (Active Directory), le même mot de passe ouvre `rh.exemple.com` et `mail.exemple.com`. À la connexion sur le deuxième site, Amana propose de l'ajouter au premier accès, ou de couvrir tout `exemple.com`. « Compte séparé » garde un mot de passe propre à ce site. Pour des doublons existants, ouvre l'un d'eux et clique sur « Regrouper ».
 - **Retrouver un mot de passe généré.** S'il n'a pas été enregistré, il attend dans « Générés ». Amana garde les 30 derniers.
 - **Enregistrer un compte.** Connecte-toi normalement. L'app propose d'enregistrer le mot de passe dans une fenêtre en haut à droite de l'écran.
 - **Reprendre tes mots de passe.** Réglages > Données importe le CSV exporté par Chrome, Firefox, Safari, Bitwarden ou 1Password.

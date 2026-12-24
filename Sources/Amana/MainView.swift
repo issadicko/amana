@@ -225,6 +225,17 @@ struct ItemDetail: View {
                 }
                 if let expiry = item.expiresAt { LabeledContent("Expire le") { Text(expiry, format: .dateTime.day().month(.wide).year()) } }
             }
+            let duplicates = SiteMatcher.duplicates(of: item, in: model.store.items)
+            if !duplicates.isEmpty {
+                Section {
+                    LabeledContent {
+                        Button("Regrouper") { model.attempt { try model.store.merge(duplicates, into: item) } }
+                    } label: {
+                        Text("Même compte dans \(duplicates.count) autre\(duplicates.count > 1 ? "s" : "") accès")
+                        Text(duplicates.map(\.title).joined(separator: ", ")).lineLimit(2)
+                    }
+                } footer: { Text("Amana réunit les sites ici et met les autres accès à la corbeille.").foregroundStyle(.secondary) }
+            }
             if !item.notes.isEmpty { Section("Notes") { Text(item.notes).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) } }
             if !item.history.isEmpty {
                 Section {

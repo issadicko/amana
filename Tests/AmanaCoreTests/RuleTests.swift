@@ -15,6 +15,24 @@ final class RuleTests: XCTestCase {
         XCTAssertEqual(SiteMatcher.origin("https://a.test:8443/x?token=1"), "https://a.test:8443")
     }
 
+    func testDomain() {
+        for (url, domain) in [("https://rh.example.com", "example.com"), ("https://a.b.example.com:8443", "example.com"), ("https://example.com", "example.com"),
+                              ("https://rh.ministere.gov.bf", "ministere.gov.bf"), ("https://mail.orange.bf", "orange.bf")] {
+            XCTAssertEqual(SiteMatcher.domain(url), domain, url)
+        }
+        for url in ["http://localhost:3000", "https://10.0.0.1", "https://gov.bf", ""] { XCTAssertNil(SiteMatcher.domain(url), url) }
+        XCTAssertEqual(SiteMatcher.wholeDomain("https://rh.example.com/x"), "https://example.com")
+        XCTAssertNil(SiteMatcher.wholeDomain("https://rh.example.com:8443"))
+    }
+
+    func testDuplicates() {
+        let item = Item(title: "RH", username: "awa", password: "ad-1", urls: ["https://rh.example.com"])
+        let same = Item(title: "Mail", username: "AWA", password: "ad-1", urls: ["https://mail.example.com"])
+        let others = [Item(username: "awa", password: "autre", urls: ["https://crm.example.com"]), Item(username: "koffi", password: "ad-1", urls: ["https://crm.example.com"]),
+                      Item(username: "awa", password: "ad-1", urls: ["https://example.net"])]
+        XCTAssertEqual(SiteMatcher.duplicates(of: item, in: [item, same] + others), [same])
+    }
+
     func testTOTP() {
         // Vecteurs de la RFC 6238, annexe B.
         let sha1 = "otpauth://totp/x?digits=8&secret=" + Base32.encode(Data("12345678901234567890".utf8))

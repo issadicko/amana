@@ -56,6 +56,14 @@ public struct Capture: Equatable {
     public var password: String
     /// Accès existant dont le mot de passe a changé.
     public var existing: Item?
+    /// Accès d'un autre sous-domaine avec le même identifiant et le même mot de passe.
+    public var shared: Item?
+
+    /// Vrai si l'accès existant sert aussi ailleurs. Le mot de passe tapé ici peut alors être celui d'un compte à part.
+    public var servesOtherSites: Bool {
+        guard let existing else { return false }
+        return existing.urls.contains { SiteMatcher.host($0) != SiteMatcher.host(origin) }
+    }
 }
 
 /// Répond à l'extension. L'extension ne reçoit un mot de passe que pour l'adresse enregistrée dans l'accès.
@@ -163,7 +171,8 @@ public final class Bridge {
         if known.contains(where: { $0.password == password && (username.isEmpty || $0.username.caseInsensitiveCompare(username) == .orderedSame) }) { return }
         let changed = request.current.flatMap { current in known.first { !current.isEmpty && $0.password == current } }
         let existing = changed ?? (username.isEmpty ? (known.count == 1 ? known.first : nil) : known.first { $0.username.caseInsensitiveCompare(username) == .orderedSame })
-        proposeSave(Capture(origin: origin, username: username, password: password, existing: existing), browser)
+        let shared = existing == nil ? SiteMatcher.duplicates(of: Item(username: username, password: password, urls: [origin]), in: store.items).first : nil
+        proposeSave(Capture(origin: origin, username: username, password: password, existing: existing, shared: shared), browser)
     }
 
     private func summary(_ item: Item) -> BridgeResponse.Summary {

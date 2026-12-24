@@ -30,6 +30,36 @@ public enum SiteMatcher {
 
     private static func isAddress(_ host: String) -> Bool { host.contains(":") || host.split(separator: ".").allSatisfy { Int($0) != nil } }
 
+    /// Domaine commun à plusieurs sous-domaines : `rh.example.com` et `mail.example.com` donnent `example.com`.
+    /// Sert à proposer un regroupement, que l'utilisateur confirme. Ne décide jamais seul d'un remplissage.
+    public static func domain(_ text: String) -> String? {
+        guard let site = parse(text), !isAddress(site.host) else { return nil }
+        let labels = site.host.split(separator: ".")
+        // « entreprise.co.uk » ou « ministere.gov.bf » : le nom utile est le troisième en partant de la fin.
+        let shared: Set<Substring> = ["co", "com", "gov", "gouv", "org", "net", "ac", "edu", "go", "or", "ne", "mil", "asso"]
+        let count = labels.count >= 2 && labels.last!.count == 2 && shared.contains(labels[labels.count - 2]) ? 3 : 2
+        return labels.count >= count ? labels.suffix(count).joined(separator: ".") : nil
+    }
+
+    /// Adresse qui couvre tout le domaine d'une page. `nil` si la page utilise un port particulier.
+    public static func wholeDomain(_ text: String) -> String? {
+        guard let site = parse(text), site.port == nil, let domain = domain(text) else { return nil }
+        return "\(site.scheme)://\(domain)"
+    }
+
+    /// Même identifiant, même mot de passe, même domaine : un compte d'entreprise (Active Directory, LDAP) enregistré plusieurs fois.
+    public static func duplicates(of item: Item, in items: [Item]) -> [Item] {
+        let domains = Set(item.urls.compactMap(domain))
+        guard item.kind == .login, item.deletedAt == nil, !item.username.isEmpty, !item.password.isEmpty, !domains.isEmpty else { return [] }
+        return items.filter { other in
+            other.id != item.id && other.kind == .login && other.deletedAt == nil && other.password == item.password
+                && other.username.caseInsensitiveCompare(item.username) == .orderedSame
+                && !domains.isDisjoint(with: other.urls.compactMap(domain))
+                // Deux secrets différents : ce sont deux comptes.
+                && (other.totp.isEmpty || item.totp.isEmpty || other.totp == item.totp)
+        }
+    }
+
     /// `example.com` couvre `login.example.com`. L'inverse est faux, et `example.com.pirate.net` est refusé.
     /// Un accès en https n'est jamais rempli sur une page en http.
     public static func matches(saved: String, page: String) -> Bool {

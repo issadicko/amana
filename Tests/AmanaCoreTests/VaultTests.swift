@@ -216,6 +216,67 @@ final class VaultTests: XCTestCase {
         XCTAssertEqual(proposal?.existing?.id, second.id)
     }
 
+    func testSharedAccountAcrossSubdomains() async throws {
+        let (store, bridge, _) = try await makeBridge()
+        let directory = Item(title: "Compte AD", username: "awa", password: "ad-1", urls: ["https://rh.example.com"])
+        try store.save(directory)
+        var proposal: Capture?
+        bridge.proposeSave = { capture, _ in proposal = capture }
+        func capture(_ url: String, _ password: String) {
+            proposal = nil
+            _ = bridge.handle(BridgeRequest(type: "capture", url: url, username: "awa", password: password), from: chrome)
+        }
+        capture("https://mail.example.com", "ad-1")
+        XCTAssertEqual(proposal?.shared?.id, directory.id)
+        XCTAssertNil(proposal?.existing)
+        // Un autre mot de passe sur un sous-domaine : c'est un autre compte.
+        capture("https://crm.example.com", "autre")
+        XCTAssertNil(proposal?.shared)
+        // Le même mot de passe tapé sur un autre domaine ne propose jamais le partage : ce peut être un faux site.
+        capture("https://example.com.pirate.net", "ad-1")
+        XCTAssertNil(proposal?.shared)
+
+        // Accès valable partout : un autre mot de passe ne doit pas écraser celui de l'AD sans choix.
+        var wide = directory
+        wide.urls = ["https://example.com"]
+        try store.save(wide)
+        capture("https://crm.example.com", "autre")
+        XCTAssertEqual(proposal?.existing?.id, directory.id)
+        XCTAssertEqual(proposal?.servesOtherSites, true)
+        // Une fois le compte séparé créé, il passe devant sur son site.
+        let separate = Item(title: "CRM", username: "awa", password: "autre", urls: ["https://crm.example.com"])
+        try store.save(separate)
+        capture("https://crm.example.com", "autre")
+        XCTAssertNil(proposal)
+        capture("https://crm.example.com", "nouveau")
+        XCTAssertEqual(proposal?.existing?.id, separate.id)
+    }
+
+    func testAddSite() async throws {
+        let store = makeStore()
+        _ = try await store.create(password: password)
+        let item = Item(title: "AD", username: "awa", password: "ad", urls: ["https://rh.example.com", "https://autre.test"])
+        try store.save(item)
+        try store.addSite("https://mail.example.com", to: item.id)
+        XCTAssertEqual(store.item(item.id)?.urls, ["https://rh.example.com", "https://autre.test", "https://mail.example.com"])
+        try store.addSite("https://example.com", to: item.id)
+        XCTAssertEqual(store.item(item.id)?.urls, ["https://autre.test", "https://example.com"])
+    }
+
+    func testMergeKeepsEverything() async throws {
+        let store = makeStore()
+        _ = try await store.create(password: password)
+        let first = Item(title: "RH", username: "awa", password: "ad", urls: ["https://rh.example.com"])
+        var second = Item(title: "Mail", username: "awa", password: "ad", urls: ["https://mail.example.com"])
+        second.notes = "note"; second.totp = "JBSWY3DPEHPK3PXP"
+        try store.save(first); try store.save(second)
+        try store.merge([second], into: first)
+        XCTAssertEqual(store.items.map(\.urls), [["https://rh.example.com", "https://mail.example.com"]])
+        XCTAssertEqual(store.items.first?.notes, "note")
+        XCTAssertEqual(store.items.first?.totp, "JBSWY3DPEHPK3PXP")
+        XCTAssertEqual(store.trash.map(\.id), [second.id])
+    }
+
     func testCapture() async throws {
         let (store, bridge, item) = try await makeBridge()
         var proposals: [Capture] = []
