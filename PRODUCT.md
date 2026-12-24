@@ -24,7 +24,8 @@ Aucun compte à créer, aucun serveur : l'app n'appelle jamais le réseau. Le co
 - Pas de synchronisation, pas de partage, pas d'app mobile, pas d'audit externe.
 
 ## Brand Commitments
-- Nom : Amana, « ce que l'on confie », en arabe et en haoussa.
+- Nom : Amana. Aucun texte arabe sur le site (demande d'Issa).
+- Site : verre Liquid Glass sur fond vert sombre, moderne et premium (demande d'Issa).
 - Icône : trois cartes vert jade et une serrure. Couleurs de l'app dans `Sources/Amana/Theme.swift`.
 - Ton : français simple et direct, tutoiement, phrases courtes, limites dites clairement.
 

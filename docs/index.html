@@ -2,51 +2,50 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<script>document.documentElement.classList.add("js")</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Amana, tes mots de passe restent sur ton Mac</title>
 <meta name="description" content="Amana garde tes mots de passe dans un fichier chiffré sur ton Mac et remplit les sites dans Chrome. Gratuit, sans compte, code public.">
 <link rel="canonical" href="https://amana.dickode.net/">
 <meta property="og:title" content="Amana, tes mots de passe restent sur ton Mac">
 <meta property="og:description" content="Un gestionnaire de mots de passe pour Mac et Chrome. Sans compte, sans serveur.">
-<meta property="og:image" content="https://amana.dickode.net/partage.png">
+<meta property="og:image" content="https://amana.dickode.net/partage.png?v=2">
 <meta property="og:url" content="https://amana.dickode.net/">
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#2fbf8f">
+<meta name="theme-color" content="#04150f">
 <link rel="icon" href="favicon.png">
 <link rel="preload" href="fonts/next.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+<div class="backdrop" aria-hidden="true"></div>
 <a class="skip" href="#contenu">Aller au contenu</a>
 
+<nav class="glass lens" aria-label="Principale">
+  <a class="brand" href="/"><img src="icon.png" width="32" height="32" alt="">Amana</a>
+  <a href="#essayer">Essayer</a>
+  <a href="#installer">Installer</a>
+  <a href="https://github.com/issadicko/amana">Code source</a>
+</nav>
+
 <header class="hero">
-  <nav aria-label="Principale">
-    <a class="brand" href="/"><img src="icon.png" width="40" height="40" alt="">Amana</a>
-    <a href="#essayer">Essayer</a>
-    <a href="#installer">Installer</a>
-    <a href="https://github.com/issadicko/amana">Code source</a>
-  </nav>
-  <span class="word" lang="ar" dir="rtl" aria-hidden="true">أمانة</span>
   <div class="pitch">
     <h1>Tes mots de passe restent sur ton Mac.</h1>
     <p>Amana les garde dans un fichier chiffré et remplit les sites à ta place dans Chrome. Tu ne crées aucun compte et rien ne part sur un serveur.</p>
     <div class="actions">
       <a class="button" href="https://github.com/issadicko/amana/releases/latest/download/Amana.zip">Télécharger pour Mac</a>
-      <span>Gratuit. macOS 14 ou plus récent.</span>
+      <a class="button glass lens" href="#essayer">Essayer ici</a>
     </div>
+    <p class="note">Gratuit. macOS 14 ou plus récent.</p>
   </div>
-  <figure class="window">
-    <img src="app.webp" srcset="app-1060.webp 1060w, app.webp 2120w" sizes="(max-width: 1140px) 94vw, 1060px" width="2120" height="1320" fetchpriority="high"
-      alt="La fenêtre d'Amana : une liste d'accès fictifs (banque, boutique, école, impôts) et la fiche de la boutique, mot de passe masqué.">
-  </figure>
+  <img class="object" src="verre.webp" width="1200" height="1048" alt="" fetchpriority="high">
 </header>
 
 <main id="contenu">
-  <section class="meaning">
-    <p><strong>Amana</strong> <span lang="ar" dir="rtl">أمانة</span> désigne ce que l'on confie à quelqu'un, et la confiance que cela demande. Le mot existe en arabe et en haoussa.</p>
-  </section>
+  <figure class="window glass">
+    <img src="app.webp" srcset="app-1060.webp 1060w, app.webp 2120w" sizes="(max-width: 1180px) 92vw, 1120px" width="2120" height="1320" loading="lazy"
+      alt="La fenêtre d'Amana : une liste d'accès fictifs (banque, boutique, école, impôts) et la fiche de la boutique, mot de passe masqué.">
+  </figure>
 
   <section id="essayer" class="try">
     <div>
@@ -54,13 +53,13 @@
       <p>Clique dans un champ du formulaire. Amana affiche ton compte juste en dessous. Un deuxième clic remplit tout.</p>
       <p class="quiet">Ce formulaire est une démonstration : il n'envoie rien.</p>
     </div>
-    <div class="browser">
+    <div class="browser glass">
       <div class="bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="address">boutique-awa.exemple</span></div>
       <form id="demo" class="page" autocomplete="off">
         <h3>Boutique Awa</h3>
         <label>E-mail<input id="demo-user" type="text" inputmode="none" readonly></label>
         <label>Mot de passe<input id="demo-password" type="password" readonly autocomplete="off"></label>
-        <div id="demo-menu" class="menu" hidden><button type="button"><b>Boutique Awa</b><span>awa@exemple.com</span></button></div>
+        <div id="demo-menu" class="menu glass" hidden><button type="button"><b>Boutique Awa</b><span>awa@exemple.com</span></button></div>
         <button class="submit">Se connecter</button>
         <p id="demo-result" role="status"></p>
       </form>
@@ -68,8 +67,8 @@
   </section>
 
   <section class="spot">
-    <h2>Une de ces adresses est fausse. Laquelle ?</h2>
-    <div class="addresses">
+    <h2>Une de ces adresses est fausse. Laquelle ?</h2>
+    <div class="addresses glass">
       <button type="button" data-fake="false">impots.exemple.com</button>
       <button type="button" data-fake="true">impots.exemp1e.com</button>
     </div>
@@ -80,11 +79,11 @@
 
   <section class="uses">
     <h2>Ce qu'Amana fait au quotidien</h2>
-    <dl>
+    <dl class="glass">
       <div><dt>Tu crées un compte</dt><dd>Amana propose un mot de passe solide sous le champ, le confirme et te demande si tu veux le garder.</dd></div>
       <div><dt>Tu te connectes</dt><dd>Un clic remplit l'identifiant et le mot de passe. Pour les sites de ton choix, Amana peut remplir la page dès son ouverture.</dd></div>
       <div><dt>Un site demande un code</dt><dd>Amana calcule les codes à usage unique et les met dans le champ. Tu n'as plus à chercher ton téléphone.</dd></div>
-      <div><dt>Tu réutilises « bonjour2024 »</dt><dd>La liste « À corriger » montre les mots de passe faibles, répétés ou trop vieux.</dd></div>
+      <div><dt>Tu réutilises « bonjour2024 »</dt><dd>La liste « À corriger » montre les mots de passe faibles, répétés ou trop vieux.</dd></div>
       <div><dt>Tu arrives d'un autre outil</dt><dd>Amana lit le fichier exporté par Chrome, Firefox, Safari, Bitwarden ou 1Password.</dd></div>
       <div><dt>Tu gères aussi des serveurs</dt><dd>Les accès aux serveurs, aux bases de données et aux API ont leur propre fiche, avec leur date d'expiration.</dd></div>
     </dl>
@@ -92,7 +91,7 @@
 
   <section class="trust">
     <h2>Avant de lui confier tes clés</h2>
-    <div class="columns">
+    <div class="columns glass">
       <div>
         <h3>Ce qui te protège</h3>
         <ul>
@@ -117,18 +116,18 @@
 
   <section id="installer" class="install">
     <h2>Installer Amana en quatre étapes</h2>
-    <ol>
+    <ol class="glass">
       <li><h3>Télécharge et range l'app</h3>
         <p>Ouvre le fichier .zip, puis glisse Amana dans le dossier Applications.</p>
         <a class="button" href="https://github.com/issadicko/amana/releases/latest/download/Amana.zip">Télécharger pour Mac</a></li>
       <li><h3>Autorise la première ouverture</h3>
         <p>Ouvre Amana. macOS la bloque, car l'app n'a pas été validée par Apple : cette validation exige un abonnement de 99 $ par an. Ferme le message.</p>
-        <p>Va dans Réglages Système, puis Confidentialité et sécurité. Descends jusqu'à « Amana » et clique sur « Ouvrir quand même ». Tu le fais une seule fois par version.</p></li>
+        <p>Va dans Réglages Système, puis Confidentialité et sécurité. Descends jusqu'à « Amana » et clique sur « Ouvrir quand même ». Tu le fais une seule fois par version.</p></li>
       <li><h3>Crée ton coffre</h3>
         <p>Choisis un mot de passe maître que tu n'utilises nulle part ailleurs. Amana affiche ensuite un code de secours, une seule fois. Écris-le sur papier.</p></li>
       <li><h3>Relie Chrome</h3>
-        <p>Dans Amana, ouvre Réglages, puis Navigateurs. Active Google Chrome et clique sur « Afficher le dossier ».</p>
-        <p>Dans Chrome, ouvre <code>chrome://extensions</code>, active « Mode développeur » et glisse le dossier « Extension » sur la page.</p></li>
+        <p>Dans Amana, ouvre Réglages, puis Navigateurs. Active Google Chrome et clique sur « Afficher le dossier ».</p>
+        <p>Dans Chrome, ouvre <code>chrome://extensions</code>, active « Mode développeur » et glisse le dossier « Extension » sur la page.</p></li>
     </ol>
     <p class="quiet">Pour vérifier le fichier téléchargé, compare son empreinte à celle de la <a href="https://github.com/issadicko/amana/releases/latest">page de la version</a>.</p>
   </section>
@@ -138,6 +137,6 @@
   <p>Amana est un logiciel libre, sous <a href="https://github.com/issadicko/amana/blob/main/LICENSE">licence MIT</a>. Un problème ? <a href="https://github.com/issadicko/amana/issues">Signale-le sur GitHub</a>.</p>
   <p>Ce site ne dépose aucun cookie et ne mesure pas tes visites. GitHub, qui l'héberge, voit ton adresse IP.</p>
 </footer>
-<script src="script.js" defer></script>
+<script src="script.js?v=2" defer></script>
 </body>
 </html>
