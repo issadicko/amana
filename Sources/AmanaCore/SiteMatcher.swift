@@ -75,6 +75,20 @@ public enum SiteMatcher {
         item.kind != .note && item.deletedAt == nil && item.urls.contains { matches(saved: $0, page: page) }
     }
 
+    /// Accès dont ce mot de passe est tapé ailleurs que sur son site. `nil` si tout va bien.
+    /// Un autre sous-domaine du même domaine est normal : un compte d'entreprise sert souvent partout.
+    public static func misplacedOwner(of password: String, on page: String, in items: [Item]) -> Item? {
+        // Trop court, un mot de passe ressemble au début d'un autre.
+        guard password.count >= 6, let site = parse(page) else { return nil }
+        let owners = items.filter { $0.kind == .login && $0.deletedAt == nil && $0.password == password && !$0.urls.isEmpty }
+        let isHome = owners.contains { owner in
+            owner.urls.contains { url in
+                parse(url)?.host == site.host || matches(saved: url, page: page) || (domain(url) != nil && domain(url) == domain(page))
+            }
+        }
+        return isHome ? nil : owners.first
+    }
+
     /// Accès à remplir sans clic. Règle plus stricte que `matches` : hôte exact, page chiffrée ou locale, un seul candidat.
     public static func automaticItem(for page: String, in items: [Item]) -> Item? {
         guard let site = parse(page), site.scheme == "https" || ["localhost", "127.0.0.1", "[::1]", "::1"].contains(site.host) else { return nil }

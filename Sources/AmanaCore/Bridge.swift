@@ -40,6 +40,8 @@ public struct BridgeResponse: Codable, Equatable {
     public var username: String?
     public var password: String?
     public var code: String?
+    /// Vrai si le mot de passe tapé appartient à un autre site.
+    public var isMisplaced: Bool?
 
     public init() {}
     public static func failure(_ error: String, _ message: String) -> BridgeResponse {
@@ -72,6 +74,9 @@ public final class Bridge {
     private let store: VaultStore
     public var showWindow: (UUID?) -> Void = { _ in }
     public var requestApproval: (Browser) -> Void = { _ in }
+    public var warnMisplaced: (Item, String) -> Void = { _, _ in }
+    /// Réglage « Alerter si un mot de passe est tapé sur un autre site ».
+    public var checksSites: () -> Bool = { true }
     public var proposeSave: (Capture, Browser) -> Void = { _, _ in }
     public var copy: (String) -> Void = { _ in }
     public var rules: () -> PasswordRules = { PasswordRules() }
@@ -124,6 +129,12 @@ public final class Bridge {
                 response.password = item.password
             }
             try store.recordUse(item.id, .filled, source: "\(browser.name), \(SiteMatcher.host(url) ?? url)")
+        case "check", "recheck":
+            guard let url = request.url, let password = request.password else { return .failure("denied", "Demande incomplète.") }
+            let owner = misplacedOwner(of: password, on: url)
+            response.isMisplaced = owner != nil
+            // « recheck » demande si l'utilisateur a répondu entre-temps, sans rouvrir l'alerte.
+            if let owner, request.type == "check", let host = SiteMatcher.host(url) { warnMisplaced(owner, host) }
         case "autofill":
             guard let url = request.url, let item = SiteMatcher.automaticItem(for: url, in: store.items) else { return .failure("denied", "Aucun remplissage automatique ici.") }
             response.username = item.username
@@ -172,10 +183,17 @@ public final class Bridge {
         return response
     }
 
+    private func misplacedOwner(of password: String, on page: String) -> Item? {
+        guard checksSites(), let host = SiteMatcher.host(page), !store.data.trustedSites.contains(host) else { return nil }
+        return SiteMatcher.misplacedOwner(of: password, on: page, in: store.items)
+    }
+
     /// La réponse ne dit jamais à la page si le compte est déjà connu.
     private func capture(_ request: BridgeRequest, _ browser: Browser) {
         guard let url = request.url, let origin = SiteMatcher.origin(url), let host = SiteMatcher.host(url), let password = request.password,
               !password.isEmpty, password.count <= 1000, !store.data.neverSave.contains(host) else { return }
+        // Proposer d'enregistrer un faux site contredirait l'alerte.
+        guard misplacedOwner(of: password, on: url) == nil else { return }
         let username = String((request.username ?? "").prefix(300)), known = SiteMatcher.items(for: url, in: store.items)
         if known.contains(where: { $0.password == password && (username.isEmpty || $0.username.caseInsensitiveCompare(username) == .orderedSame) }) { return }
         let changed = request.current.flatMap { current in known.first { !current.isEmpty && $0.password == current } }

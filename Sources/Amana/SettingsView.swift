@@ -80,6 +80,7 @@ struct SettingsView: View {
             } header: { Text("2. Installer l'extension") }
             Section("Dans les pages") {
                 Toggle("Proposer comptes et mots de passe sous les champs", isOn: $preferences.suggestsInPages)
+                Toggle("Alerter si un mot de passe est tapé sur un autre site", isOn: $preferences.checksSites)
                 Toggle("Proposer d'enregistrer les mots de passe tapés", isOn: $preferences.offersToSave)
             }
             if store.state == .unlocked {
@@ -91,6 +92,13 @@ struct SettingsView: View {
                         }
                     }
                     if store.data.browsers.isEmpty { Text("Aucun. La demande apparaît à la première utilisation de l'extension.").foregroundStyle(.secondary) }
+                }
+                if !store.data.trustedSites.isEmpty {
+                    Section("Sites sans alerte") {
+                        ForEach(store.data.trustedSites, id: \.self) { host in
+                            LabeledContent(host) { Button("Retirer") { attempt { try store.update { $0.trustedSites.removeAll { $0 == host } } } } }
+                        }
+                    }
                 }
                 if !store.data.neverSave.isEmpty {
                     Section("Sites jamais enregistrés") {

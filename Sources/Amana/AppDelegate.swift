@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let model = AppModel()
     private lazy var panel = QuickPanelController(model: model)
     private lazy var savePrompt = SavePromptController(model: model)
+    private lazy var phishingAlert = PhishingAlertController(model: model)
     private lazy var bridge = Bridge(store: model.store)
     private var server: BridgeServer?
     private var statusItem: NSStatusItem!
@@ -30,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }.store(in: &subscriptions)
         model.store.$state.sink { [weak self] in
             self?.statusItem.button?.image = Self.statusImage(open: $0 == .unlocked)
-            if $0 != .unlocked { self?.panel.close(); self?.savePrompt.close() }
+            if $0 != .unlocked { self?.panel.close(); self?.savePrompt.close(); self?.phishingAlert.close() }
         }.store(in: &subscriptions)
         BrowserLink.refresh()
         if model.store.state == .missing { showMainWindow() }
@@ -71,6 +72,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         bridge.copy = { [weak self] in self?.model.copy($0) }
         bridge.rules = { Preferences.shared.rules }
+        bridge.checksSites = { Preferences.shared.checksSites }
+        bridge.warnMisplaced = { [weak self] in self?.phishingAlert.show($0, on: $1) }
         bridge.suggestsInPages = { Preferences.shared.suggestsInPages }
         // Reporté : la réponse part vers Chrome avant l'ouverture de la fenêtre.
         bridge.requestApproval = { [weak self] browser in DispatchQueue.main.async { self?.askApproval(browser) } }

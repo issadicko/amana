@@ -189,6 +189,8 @@ public struct VaultData: Codable, Equatable {
     public var neverSave: [String] = []
     /// Mots de passe générés dans une page et pas encore enregistrés dans un accès.
     public var generated: [GeneratedPassword] = []
+    /// Sites où l'utilisateur tape volontairement un mot de passe d'un autre site : plus d'alerte.
+    public var trustedSites: [String] = []
     public init() {}
 
     /// Un coffre écrit par une ancienne version n'a pas tous les champs : chacun prend alors sa valeur par défaut.
@@ -199,5 +201,6 @@ public struct VaultData: Codable, Equatable {
         browsers = try c.decodeIfPresent([Browser].self, forKey: .browsers) ?? []
         neverSave = try c.decodeIfPresent([String].self, forKey: .neverSave) ?? []
         generated = try c.decodeIfPresent([GeneratedPassword].self, forKey: .generated) ?? []
+        trustedSites = try c.decodeIfPresent([String].self, forKey: .trustedSites) ?? []
     }
 }

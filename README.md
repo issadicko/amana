@@ -64,6 +64,7 @@ Brave, Edge, Chromium et Vivaldi apparaissent aussi dans les réglages. Seul Chr
 - **Retrouver un mot de passe généré.** S'il n'a pas été enregistré, il attend dans « Générés ». Amana garde les 30 derniers.
 - **Enregistrer un compte.** Connecte-toi normalement. L'app propose d'enregistrer le mot de passe dans une fenêtre en haut à droite de l'écran.
 - **Reprendre tes mots de passe.** Réglages > Données importe le CSV exporté par Chrome, Firefox, Safari, Bitwarden ou 1Password.
+- **Repérer un faux site.** Si tu tapes un mot de passe du coffre sur un autre domaine, Amana affiche les deux adresses et retient le premier envoi du formulaire. « Je connais ce site » arrête l'alerte pour cette adresse.
 - **Corriger.** « À corriger » liste les mots de passe faibles, réutilisés, vieux de plus d'un an, et les accès expirés.
 - **Suivre.** Le journal garde les 500 derniers événements : quel secret, à quelle heure, par quelle app.
 
@@ -95,6 +96,12 @@ Le menu affiché sous les champs vit dans la page, donc une page piégée pourra
 Ce menu a un coût : si un pirate prend le contrôle de Chrome sur un site, il peut demander tes mots de passe de ce site-là, sans ton clic. Pour revenir au seul menu de l'extension, désactive « Proposer comptes et mots de passe sous les champs » dans Réglages > Navigateurs.
 
 Le remplissage automatique est désactivé par défaut, car un site piraté lirait le mot de passe sans attendre ton clic. Quand tu l'actives, Amana exige l'adresse exacte de l'accès, une page en https ou locale, un formulaire visible et vide dans la page principale, et un seul compte candidat. Ce réglage est propre à chaque accès : couper les propositions sous les champs ne le désactive pas.
+
+### L'alerte de faux site
+
+L'extension envoie à l'app chaque mot de passe que tu tapes, après une pause de 0,25 seconde. L'app le compare au coffre et ne le garde pas. L'alerte s'affiche dans une fenêtre de l'app, que la page ne peut pas cacher.
+
+L'alerte réduit le risque sans le supprimer. Une fausse page peut lire chaque touche avant l'envoi : après une alerte, change le mot de passe si le site est faux. L'alerte ne marche pas quand le coffre est verrouillé, ni sur un faux champ qui n'est pas un vrai champ de mot de passe.
 
 ### Ce qu'Amana ne protège pas
 

@@ -252,6 +252,35 @@ final class VaultTests: XCTestCase {
         XCTAssertEqual(proposal?.existing?.id, separate.id)
     }
 
+    func testMisplacedPassword() async throws {
+        let (store, bridge, item) = try await makeBridge()
+        var warned: [String] = [], proposals = 0
+        bridge.warnMisplaced = { warned.append("\($0.title) \($1)") }
+        bridge.proposeSave = { _, _ in proposals += 1 }
+        func ask(_ type: String, _ url: String, _ password: String = "secret-boutique") -> Bool? {
+            bridge.handle(BridgeRequest(type: type, url: url, password: password), from: chrome).isMisplaced
+        }
+        // Le vrai site, ses sous-domaines et un mot de passe inconnu ne déclenchent rien.
+        for url in ["https://boutique.test/login", "https://rh.boutique.test", "http://boutique.test"] { XCTAssertEqual(ask("check", url), false, url) }
+        XCTAssertEqual(ask("check", "https://b0utique.test", "inconnu-du-coffre"), false)
+        XCTAssertTrue(warned.isEmpty)
+
+        for url in ["https://b0utique.test", "https://boutique.test.pirate.net"] { XCTAssertEqual(ask("check", url), true, url) }
+        XCTAssertEqual(warned, ["Boutique b0utique.test", "Boutique boutique.test.pirate.net"])
+        XCTAssertEqual(ask("recheck", "https://b0utique.test"), true)
+        XCTAssertEqual(warned.count, 2, "« recheck » ne rouvre pas l'alerte")
+        _ = ask("capture", "https://b0utique.test")
+        XCTAssertEqual(proposals, 0, "Un faux site n'est pas proposé à l'enregistrement")
+
+        try store.update { $0.trustedSites.append("b0utique.test") }
+        XCTAssertEqual(ask("recheck", "https://b0utique.test"), false)
+        _ = ask("capture", "https://b0utique.test")
+        XCTAssertEqual(proposals, 1)
+        bridge.checksSites = { false }
+        XCTAssertEqual(ask("check", "https://boutique.test.pirate.net"), false)
+        XCTAssertNotNil(store.item(item.id))
+    }
+
     func testAutofillNeedsTheOption() async throws {
         let (store, bridge, item) = try await makeBridge()
         let request = BridgeRequest(type: "autofill", url: "https://boutique.test")

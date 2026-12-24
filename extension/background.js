@@ -8,7 +8,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   if (message.type === "openPopup") chrome.action.openPopup({ windowId: sender.tab.windowId }).catch(() => {});
   if (message.type === "username") remember(sender, message.username);
   if (message.type === "capture") capture(sender, message);
-  if (["suggest", "use", "generate", "unlock", "autofill"].includes(message.type)) {
+  if (["suggest", "use", "generate", "unlock", "autofill", "check", "recheck"].includes(message.type)) {
     propose(sender, message).then(reply, () => reply({ ok: false }));
     return true;
   }
@@ -17,9 +17,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 const native = (message) => chrome.runtime.sendNativeMessage(HOST, message);
 
 /** Répond au menu affiché sous un champ. La page n'obtient que des noms de comptes : les secrets passent d'ici au champ. */
-async function propose(sender, { type, id, code, limit }) {
+async function propose(sender, { type, id, code, limit, password }) {
   if (!isSite(sender.origin)) return { ok: false };
   if (type === "unlock") return native({ type });
+  // La page apprend seulement s'il faut retenir l'envoi, pas le nom du compte.
+  if (type === "check" || type === "recheck") return { ok: true, isMisplaced: (await native({ type, url: sender.origin, password })).isMisplaced === true };
   if (type === "suggest") {
     const { ok, error, items = [] } = await native({ type, url: sender.origin });
     return { ok, error, items: items.map(({ id, title, subtitle, hasPassword, hasCode }) => ({ id, title, subtitle, hasPassword, hasCode })) };

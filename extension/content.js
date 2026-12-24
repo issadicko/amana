@@ -4,12 +4,16 @@
   // Après une mise à jour de l'extension, l'ancien script reste dans la page mais ne peut plus parler à personne.
   const send = async (message) => { try { return chrome.runtime?.id ? await chrome.runtime.sendMessage(message) : undefined; } catch { return undefined; } };
 
+  const SEND_WORDS = /connexion|connecter|continuer|suivant|valider|inscri|créer|enregistrer|log ?in|sign ?(in|up)|next|continue|submit|register/i;
+
   // ---- Éléments affichés. La racine « closed » empêche la page de lire le menu.
   let holder, icon, menu, target, mode, selected = -1, request = 0;
   // Chrome surveille si le menu est vraiment visible : ni couvert, ni transparent, ni déformé.
   let visibleSince = 0;
   // Le remplissage déplace le focus d'un champ à l'autre : le menu ignore ces mouvements.
   let isFilling = false;
+  // Le message d'alerte se place au-dessus du champ, pour laisser le bouton d'envoi accessible.
+  let isAbove = false;
 
   const build = () => {
     holder = document.createElement("div");
@@ -61,10 +65,10 @@
     icon.style.top = `${box.top + (box.height - 24) / 2}px`;
     menu.style.left = `${Math.max(4, Math.min(box.left, innerWidth - 284))}px`;
     const height = menu.offsetHeight, below = box.bottom + 5;
-    menu.style.top = `${below + height > innerHeight && box.top > height + 5 ? box.top - height - 5 : below}px`;
+    menu.style.top = `${(below + height > innerHeight || isAbove) && box.top > height + 5 ? box.top - height - 5 : below}px`;
   };
 
-  const closeMenu = () => { request++; selected = -1; visibleSince = 0; if (menu) { menu.hidden = true; menu.replaceChildren(); } };
+  const closeMenu = () => { request++; isAbove = false; selected = -1; visibleSince = 0; if (menu) { menu.hidden = true; menu.replaceChildren(); } };
   const hide = () => {
     closeMenu();
     target = undefined;
@@ -81,10 +85,10 @@
     el.action = action;
     return el;
   };
-  const note = (text) => { menu.replaceChildren(Object.assign(document.createElement("p"), { textContent: text })); selected = -1; menu.hidden = false; place();
+  const note = (text, delay = 3000) => { menu.replaceChildren(Object.assign(document.createElement("p"), { textContent: text })); selected = -1; menu.hidden = false; place();
     // Le message peut couvrir le bouton d'envoi : il s'efface seul, sauf si un autre menu l'a remplacé.
     const number = ++request;
-    setTimeout(() => { if (number === request) closeMenu(); }, 3000);
+    setTimeout(() => { if (number === request) closeMenu(); }, delay);
   };
 
   /** Une page piégée peut couvrir le menu ou le glisser sous la souris au dernier moment. Il doit être visible depuis 0,4 s. */
@@ -159,6 +163,55 @@
     event.stopImmediatePropagation();
   }, true);
 
+  // ---- Alerte : mot de passe d'un autre site
+  // L'app affiche l'alerte dans sa propre fenêtre. Ici, on retient le premier envoi du formulaire.
+  let checkTimer, checked = "", suspect, lastRecheck = 0;
+  const check = async (field) => {
+    const password = field.value;
+    if (password.length < 6 || password === checked) return;
+    checked = password;
+    const answer = await send({ type: "check", password });
+    if (field.value === password) suspect = answer?.isMisplaced ? field : undefined;
+  };
+  document.addEventListener("input", (event) => {
+    const el = event.composedPath()[0];
+    // Seule une vraie saisie compte : la page ne peut pas tester des mots de passe elle-même.
+    if (!event.isTrusted || !(el instanceof HTMLInputElement) || el.type !== "password") return;
+    suspect = undefined;
+    clearTimeout(checkTimer);
+    checkTimer = setTimeout(check, 250, el);
+  }, true);
+  // L'utilisateur revient de l'alerte vers la page : a-t-il répondu « Je connais ce site » ?
+  document.addEventListener("pointermove", async () => {
+    if (!suspect || performance.now() - lastRecheck < 700) return;
+    lastRecheck = performance.now();
+    const field = suspect, answer = await send({ type: "recheck", password: field.value });
+    if (answer?.isMisplaced === false && suspect === field) suspect = undefined;
+  }, { capture: true, passive: true });
+
+  const isSubmit = (event) => {
+    if (event.type === "submit") return true;
+    if (event.type === "keydown") return event.key === "Enter" && event.composedPath()[0] instanceof HTMLInputElement;
+    const el = event.composedPath().find((node) => node instanceof Element && node.matches("button, input[type=submit], input[type=image], [role=button]"));
+    // Un bouton « œil » reste utilisable.
+    return !!el && (["submit", "image"].includes(el.type) || SEND_WORDS.test(`${el.textContent} ${el.value ?? ""} ${el.getAttribute("aria-label") ?? ""}`));
+  };
+  for (const type of ["submit", "click", "keydown"]) {
+    addEventListener(type, (event) => {
+      if (!suspect?.isConnected || !isSubmit(event)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      // Un seul blocage : le deuxième envoi passe, l'utilisateur reste maître.
+      closeMenu();
+      target = suspect;
+      suspect = undefined;
+      place();
+      if (!holder || !target) return;
+      isAbove = true;
+      note("Envoi retenu par Amana : ce mot de passe est celui d'un autre site. Vérifie l'adresse de la page. Si tu es sûr, envoie de nouveau.", 9000);
+    }, true);
+  }
+
   // ---- Remplissage à l'ouverture, pour les accès où l'utilisateur a activé l'option
   if (window.top === window) {
     let asked, timer, mustRetry = false, attempts = 0;
@@ -208,6 +261,6 @@
     if (!el) return;
     // Un bouton « œil » ou « effacer » n'envoie rien.
     const text = `${el.textContent} ${el.value ?? ""} ${el.getAttribute("aria-label") ?? ""}`;
-    if (el.type === "submit" && el.form || /connexion|connecter|continuer|suivant|valider|inscri|créer|enregistrer|log ?in|sign ?(in|up)|next|continue|submit|register/i.test(text)) report();
+    if (el.type === "submit" && el.form || SEND_WORDS.test(text)) report();
   }, true);
 })();
