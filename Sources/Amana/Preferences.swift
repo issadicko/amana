@@ -14,15 +14,17 @@ final class Preferences: ObservableObject {
     /// « system », « light » ou « dark ».
     @Published var appearance: String { didSet { store.set(appearance, forKey: "appearance") } }
     @Published var offersToSave: Bool { didSet { store.set(offersToSave, forKey: "offersToSave") } }
+    @Published var suggestsInPages: Bool { didSet { store.set(suggestsInPages, forKey: "suggestsInPages") } }
     @Published var rules: PasswordRules { didSet { store.set(try? JSONEncoder().encode(rules), forKey: "rules") } }
     @Published var shortcut: KeyCombo { didSet { store.set(try? JSONEncoder().encode(shortcut), forKey: "shortcut") } }
 
     private init() {
-        store.register(defaults: ["lockAfter": 10, "clearAfter": 30, "appearance": "system", "offersToSave": true])
+        store.register(defaults: ["lockAfter": 10, "clearAfter": 30, "appearance": "system", "offersToSave": true, "suggestsInPages": true])
         lockAfter = store.integer(forKey: "lockAfter")
         clearAfter = store.integer(forKey: "clearAfter")
         appearance = store.string(forKey: "appearance") ?? "system"
         offersToSave = store.bool(forKey: "offersToSave")
+        suggestsInPages = store.bool(forKey: "suggestsInPages")
         rules = store.data(forKey: "rules").flatMap { try? JSONDecoder().decode(PasswordRules.self, from: $0) } ?? PasswordRules()
         shortcut = store.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(KeyCombo.self, from: $0) } ?? .search
     }

@@ -169,6 +169,14 @@ public struct Browser: Codable, Identifiable, Hashable {
     public init(id: String, name: String, isSigned: Bool) { self.id = id; self.name = name; self.isSigned = isSigned }
 }
 
+/// Filet de sécurité : si la page se ferme avant l'enregistrement, le mot de passe reste ici.
+public struct GeneratedPassword: Codable, Identifiable, Hashable {
+    public var id = UUID()
+    public var date = Date()
+    public var origin: String
+    public var password: String
+}
+
 /// Tout ce que le coffre chiffre.
 public struct VaultData: Codable, Equatable {
     public var items: [Item] = []
@@ -176,5 +184,17 @@ public struct VaultData: Codable, Equatable {
     public var browsers: [Browser] = []
     /// Sites pour lesquels l'utilisateur a répondu « Jamais » à la proposition d'enregistrement.
     public var neverSave: [String] = []
+    /// Mots de passe générés dans une page et pas encore enregistrés dans un accès.
+    public var generated: [GeneratedPassword] = []
     public init() {}
+
+    /// Un coffre écrit par une ancienne version n'a pas tous les champs : chacun prend alors sa valeur par défaut.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        items = try c.decode([Item].self, forKey: .items)
+        log = try c.decodeIfPresent([LogEntry].self, forKey: .log) ?? []
+        browsers = try c.decodeIfPresent([Browser].self, forKey: .browsers) ?? []
+        neverSave = try c.decodeIfPresent([String].self, forKey: .neverSave) ?? []
+        generated = try c.decodeIfPresent([GeneratedPassword].self, forKey: .generated) ?? []
+    }
 }

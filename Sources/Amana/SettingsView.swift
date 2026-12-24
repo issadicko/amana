@@ -78,7 +78,10 @@ struct SettingsView: View {
                     Button("Afficher le dossier") { attempt { try BrowserLink.copyExtension(); NSWorkspace.shared.activateFileViewerSelecting([BrowserLink.extensionFolder]) } }
                 }
             } header: { Text("2. Installer l'extension") }
-            Section("Enregistrement") { Toggle("Proposer d'enregistrer les mots de passe tapés", isOn: $preferences.offersToSave) }
+            Section("Dans les pages") {
+                Toggle("Proposer comptes et mots de passe sous les champs", isOn: $preferences.suggestsInPages)
+                Toggle("Proposer d'enregistrer les mots de passe tapés", isOn: $preferences.offersToSave)
+            }
             if store.state == .unlocked {
                 Section("Navigateurs autorisés") {
                     ForEach(store.data.browsers) { browser in

@@ -9,10 +9,16 @@ struct MainView: View {
         NavigationSplitView {
             sidebar.navigationSplitViewColumnWidth(min: 180, ideal: 205, max: 260)
         } content: {
-            Group { if model.section == .log { LogView(store: store) } else { list } }
+            Group {
+                switch model.section {
+                case .log: LogView(store: store)
+                case .generated: GeneratedView(model: model, store: store)
+                default: list
+                }
+            }
                 .navigationSplitViewColumnWidth(min: 260, ideal: 310, max: 420)
         } detail: {
-            if model.section != .log, let item = model.selection.flatMap(store.item) {
+            if model.section != .log, model.section != .generated, let item = model.selection.flatMap(store.item) {
                 ItemDetail(model: model, item: item).id(item.id)
             } else {
                 ContentUnavailableView {
@@ -50,6 +56,7 @@ struct MainView: View {
             let tags = Set(store.items.flatMap(\.tags)).sorted()
             if !tags.isEmpty { Section("Étiquettes") { ForEach(tags, id: \.self) { Label($0, systemImage: "tag").tag(AppModel.Section.tag($0)) } } }
             Section("Suivi") {
+                Label("Générés", systemImage: "wand.and.stars").badge(store.data.generated.count).tag(AppModel.Section.generated)
                 Label("Journal", systemImage: "list.bullet.rectangle").tag(AppModel.Section.log)
                 Label("Corbeille", systemImage: "trash").tag(AppModel.Section.trash)
             }
@@ -135,6 +142,42 @@ struct LogView: View {
         }
         .overlay { if store.data.log.isEmpty { ContentUnavailableView("Le journal est vide", systemImage: "list.bullet.rectangle") } }
         .navigationTitle("Journal")
+    }
+}
+
+/// Mots de passe générés dans une page et jamais enregistrés dans un accès.
+struct GeneratedView: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var store: VaultStore
+    var body: some View {
+        List(store.data.generated.reversed()) { entry in
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(SiteMatcher.host(entry.origin) ?? entry.origin).lineLimit(1)
+                    Spacer()
+                    Text(entry.date, format: .dateTime.day().month().hour().minute()).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                }
+                HStack {
+                    SecretText(text: entry.password).lineLimit(1)
+                    Spacer()
+                    CopyButton(label: "Copier ce mot de passe") { model.copy(entry.password) }
+                    Button {
+                        var item = Item(title: SiteMatcher.host(entry.origin) ?? "", password: entry.password, urls: [entry.origin])
+                        item.createdAt = entry.date
+                        model.draft = item
+                    } label: { Image(systemName: "plus.circle") }.help("Créer un accès").accessibilityLabel("Créer un accès")
+                    Button { model.attempt { try store.update { $0.generated.removeAll { $0.id == entry.id } } } } label: { Image(systemName: "trash") }
+                        .help("Supprimer").accessibilityLabel("Supprimer")
+                }.buttonStyle(.borderless).tint(Theme.accentText)
+            }
+            .padding(.vertical, 3)
+        }
+        .overlay {
+            if store.data.generated.isEmpty {
+                ContentUnavailableView("Rien à récupérer", systemImage: "wand.and.stars", description: Text("Un mot de passe généré dans une page reste ici tant que tu ne l'enregistres pas."))
+            }
+        }
+        .navigationTitle("Générés")
     }
 }
 

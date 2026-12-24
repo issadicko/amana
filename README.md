@@ -57,7 +57,9 @@ Brave, Edge, Chromium et Vivaldi apparaissent aussi dans les réglages. Seul Chr
 | ⌘L | Verrouiller |
 | ⌘⇧L | Ouvrir l'extension, dans Chrome |
 
-- **Remplir un site.** Ouvre l'extension, puis appuie sur ↩. Le bouton vert à côté d'un champ ouvre le même menu.
+- **Se connecter.** Clique dans le champ : Amana affiche tes comptes du site juste en dessous. Un clic remplit le formulaire. Au clavier, utilise ↓ puis ↩. Le bouton vert ouvre le menu complet.
+- **Créer un compte ou changer de mot de passe.** Clique dans le champ du nouveau mot de passe : Amana en propose un, solide, et remplit aussi la confirmation. Elle respecte la longueur maximale du champ.
+- **Retrouver un mot de passe généré.** S'il n'a pas été enregistré, il attend dans « Générés ». Amana garde les 30 derniers.
 - **Enregistrer un compte.** Connecte-toi normalement. L'app propose d'enregistrer le mot de passe dans une fenêtre en haut à droite de l'écran.
 - **Reprendre tes mots de passe.** Réglages > Données importe le CSV exporté par Chrome, Firefox, Safari, Bitwarden ou 1Password.
 - **Corriger.** « À corriger » liste les mots de passe faibles, réutilisés, vieux de plus d'un an, et les accès expirés.
@@ -84,7 +86,11 @@ Chrome lance un petit relais, `AmanaHost`, qui transmet chaque demande à l'app 
 3. L'adresse de la page correspond à l'accès. `example.com` couvre `login.example.com`, mais pas `example.com.pirate.net`. Un accès https ne se remplit jamais sur une page http.
 4. Le coffre est ouvert.
 
-L'extension reçoit un seul mot de passe à la fois, et seulement après ton clic. Elle n'en stocke aucun. Le bouton placé dans la page ouvre le menu de Chrome, donc une page piégée ne peut pas déclencher un remplissage.
+L'extension reçoit un seul mot de passe à la fois, et seulement après ton clic. Elle n'en stocke aucun.
+
+Le menu affiché sous les champs vit dans la page, donc une page piégée pourrait essayer de le cacher pour voler un clic. Amana demande à Chrome si le menu est réellement visible. Elle ignore le clic si le menu est couvert, transparent, déformé ou affiché depuis moins de 0,4 seconde. La page ne peut pas lire le contenu du menu.
+
+Ce menu a un coût : si un pirate prend le contrôle de Chrome sur un site, il peut demander tes mots de passe de ce site-là, sans ton clic. Pour revenir au seul menu de l'extension, désactive « Proposer comptes et mots de passe sous les champs » dans Réglages > Navigateurs.
 
 ### Ce qu'Amana ne protège pas
 

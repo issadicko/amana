@@ -9,10 +9,14 @@ public struct BridgeRequest: Codable {
     public var title: String?
     public var username: String?
     public var password: String?
+    /// Ancien mot de passe, tapé dans un formulaire de changement. Il désigne le compte à mettre à jour.
+    public var current: String?
+    /// Longueur maximale acceptée par le champ de la page.
+    public var limit: Int?
     public init(type: String, url: String? = nil, id: UUID? = nil, query: String? = nil, field: String? = nil, title: String? = nil,
-                username: String? = nil, password: String? = nil) {
+                username: String? = nil, password: String? = nil, current: String? = nil, limit: Int? = nil) {
         self.type = type; self.url = url; self.id = id; self.query = query; self.field = field; self.title = title
-        self.username = username; self.password = password
+        self.username = username; self.password = password; self.current = current; self.limit = limit
     }
 }
 
@@ -29,7 +33,7 @@ public struct BridgeResponse: Codable, Equatable {
         public var url: String?
     }
     public var ok = true
-    /// Code stable lu par l'extension : `locked`, `missing`, `approval`, `not_running`, `denied` ou `failed`.
+    /// Code stable lu par l'extension : `locked`, `missing`, `approval`, `off`, `not_running`, `denied` ou `failed`.
     public var error: String?
     public var message: String?
     public var items: [Summary]?
@@ -63,6 +67,8 @@ public final class Bridge {
     public var proposeSave: (Capture, Browser) -> Void = { _, _ in }
     public var copy: (String) -> Void = { _ in }
     public var rules: () -> PasswordRules = { PasswordRules() }
+    /// Réglage « Proposer directement dans les champs ».
+    public var suggestsInPages: () -> Bool = { true }
 
     public init(store: VaultStore) { self.store = store }
 
@@ -74,8 +80,8 @@ public final class Bridge {
         case .unlocked: break
         }
         guard store.data.browsers.contains(where: { $0.id == browser.id }) else {
-            // Une page ne doit pas pouvoir faire surgir la demande : seule l'ouverture du menu de l'extension la déclenche.
-            if request.type != "capture", request.type != "poll" { requestApproval(browser) }
+            // Une page ne doit pas pouvoir faire surgir la demande : seule l'ouverture du menu de l'extension, qui envoie « status », la déclenche.
+            if request.type == "status" { requestApproval(browser) }
             return .failure("approval", "Autorise ce navigateur dans \(Product.name).")
         }
         do { return try answer(request, browser) } catch { return .failure("failed", error.localizedDescription) }
@@ -87,6 +93,10 @@ public final class Bridge {
         case "status", "poll": break
         case "lock": store.lock()
         case "open": showWindow(request.id)
+        case "suggest":
+            guard suggestsInPages() else { return .failure("off", "Les propositions dans les champs sont désactivées.") }
+            guard let url = request.url else { return .failure("denied", "Adresse manquante.") }
+            response.items = SiteMatcher.items(for: url, in: store.items).map(summary)
         case "matches":
             guard let url = request.url else { return .failure("denied", "Adresse manquante.") }
             response.items = SiteMatcher.items(for: url, in: store.items).map(summary)
@@ -119,7 +129,18 @@ public final class Bridge {
                 try store.recordUse(item.id, .copied, source: browser.name)
             default: return .failure("denied", "Champ inconnu.")
             }
-        case "generate": response.password = rules().generate()
+        case "generate":
+            var rules = rules()
+            if let limit = request.limit {
+                guard limit >= 8 else { return .failure("denied", "Ce site accepte moins de 8 caractères. Choisis le mot de passe toi-même.") }
+                // Une phrase coupée perdrait sa solidité : on repasse à des caractères.
+                if rules.mode == .words, rules.words * 12 > limit { rules.mode = .characters }
+                rules.length = min(rules.length, limit)
+            }
+            let password = rules.generate()
+            // Avec une adresse, le mot de passe part dans une page : on en garde une copie avant de répondre.
+            if let origin = request.url.flatMap(SiteMatcher.origin) { try store.recordGenerated(password, for: origin) }
+            response.password = password
         case "create":
             guard let origin = request.url.flatMap(SiteMatcher.origin), let password = request.password, !password.isEmpty else {
                 return .failure("denied", "Il manque l'adresse ou le mot de passe.")
@@ -140,7 +161,8 @@ public final class Bridge {
               !password.isEmpty, password.count <= 1000, !store.data.neverSave.contains(host) else { return }
         let username = String((request.username ?? "").prefix(300)), known = SiteMatcher.items(for: url, in: store.items)
         if known.contains(where: { $0.password == password && (username.isEmpty || $0.username.caseInsensitiveCompare(username) == .orderedSame) }) { return }
-        let existing = username.isEmpty ? (known.count == 1 ? known.first : nil) : known.first { $0.username.caseInsensitiveCompare(username) == .orderedSame }
+        let changed = request.current.flatMap { current in known.first { !current.isEmpty && $0.password == current } }
+        let existing = changed ?? (username.isEmpty ? (known.count == 1 ? known.first : nil) : known.first { $0.username.caseInsensitiveCompare(username) == .orderedSame })
         proposeSave(Capture(origin: origin, username: username, password: password, existing: existing), browser)
     }
 

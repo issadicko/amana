@@ -14,17 +14,36 @@ globalThis.amana ??= (() => {
     return found;
   };
 
-  const hint = (el) => `${el.autocomplete} ${el.name} ${el.id} ${el.placeholder} ${el.getAttribute("aria-label") ?? ""}`.toLowerCase();
+  const hint = (el) => `${el.autocomplete} ${el.name} ${el.id} ${el.placeholder} ${el.getAttribute("aria-label") ?? ""} ${[...(el.labels ?? [])].map((l) => l.textContent).join(" ")}`.toLowerCase();
   const isText = (el) => ["text", "email", "tel", ""].includes(el.type);
   const isCode = (el) => ["text", "tel", "number", "password"].includes(el.type) && /one-time-code|otp|totp|2fa|mfa|verification.?code|code.?(de.?)?(vérif|verif|sécur|secur)/.test(hint(el));
   const isUser = (el) => isText(el) && !isCode(el) && /user|email|e-mail|login|identifi|account|compte|webauthn|courriel/.test(hint(el));
+
+  const SIGN_UP = /inscri|créer|creer|crée un|sign ?-?up|register|join|create|nouveau compte|réinitialis|reset/i;
+  const SIGN_IN = /connexion|connecter|log ?-?in|sign ?-?in|identifier/i;
+
+  /** Sépare le mot de passe actuel des nouveaux. `autocomplete` décide s'il existe, sinon les mots du formulaire. */
+  const split = (passwords) => {
+    const fresh = passwords.filter((el) => el.autocomplete === "new-password");
+    const known = passwords.find((el) => el.autocomplete === "current-password");
+    const unknown = passwords.filter((el) => !fresh.includes(el) && el !== known);
+    if (!unknown.length) return { current: known, fresh };
+    if (known) return { current: known, fresh: [...fresh, ...unknown] };
+    const [first, second] = unknown;
+    if (/current|actuel|ancien|\bold/.test(hint(first))) return { current: first, fresh: [...fresh, ...unknown.slice(1)] };
+    if (fresh.length) return { fresh: passwords };
+    const words = [...(first.form?.querySelectorAll("button, input[type=submit]") ?? [])].map((b) => `${b.textContent} ${b.value}`).join(" ");
+    const isSignUp = SIGN_UP.test(`${words} ${first.form?.id} ${first.form?.getAttribute("action")}`) && !SIGN_IN.test(words);
+    const isConfirmation = second && /confirm|repeat|again|retype|verif|vérif|répét|repet|2$/.test(hint(second).trim() + second.name);
+    if (isSignUp && unknown.length < 3 || unknown.length === 2 && isConfirmation) return { fresh: unknown };
+    return { current: first, fresh: unknown.slice(1) };
+  };
 
   const find = () => {
     const all = inputs().filter(visible);
     const code = all.find(isCode);
     const passwords = all.filter((el) => el.type === "password" && el !== code);
-    const fresh = passwords.filter((el) => el.autocomplete === "new-password" || (passwords.length > 1 && el.autocomplete !== "current-password" && el !== passwords[0]));
-    const current = passwords.find((el) => !fresh.includes(el));
+    const { current, fresh } = split(passwords);
     const anchor = current ?? passwords[0];
     let user;
     if (anchor) {
@@ -65,7 +84,8 @@ globalThis.amana ??= (() => {
     // Ce que l'utilisateur vient de taper, au moment de l'envoi.
     typed() {
       const { user, current, fresh } = find();
-      return { username: user?.value.trim() ?? "", password: fresh.at(-1)?.value || current?.value || "" };
+      const next = fresh.at(-1)?.value;
+      return { username: user?.value.trim() ?? "", password: next || current?.value || "", current: next && current?.value || undefined };
     },
   };
 })();

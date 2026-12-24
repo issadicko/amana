@@ -143,6 +143,10 @@ final class VaultTests: XCTestCase {
         let answer = bridge.handle(BridgeRequest(type: "credentials", url: "https://boutique.test", id: item.id), from: stranger)
         XCTAssertEqual(answer.error, "approval")
         XCTAssertNil(answer.password)
+        XCTAssertNil(asked)
+        XCTAssertEqual(bridge.handle(BridgeRequest(type: "suggest", url: "https://boutique.test"), from: stranger).error, "approval")
+        XCTAssertNil(asked)
+        XCTAssertEqual(bridge.handle(BridgeRequest(type: "status"), from: stranger).error, "approval")
         XCTAssertEqual(asked, stranger)
     }
 
@@ -172,6 +176,44 @@ final class VaultTests: XCTestCase {
         XCTAssertTrue(bridge.handle(BridgeRequest(type: "lock"), from: chrome).ok)
         XCTAssertEqual(store.state, .locked)
         XCTAssertEqual(bridge.handle(BridgeRequest(type: "credentials", url: "https://boutique.test", id: item.id), from: chrome).error, "locked")
+    }
+
+    func testOldVaultStillOpens() throws {
+        let old = #"{"items":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","kind":"login","title":"A"}],"log":[],"browsers":[],"neverSave":["a.test"]}"#
+        let data = try JSONDecoder().decode(VaultData.self, from: Data(old.utf8))
+        XCTAssertEqual(data.items.first?.title, "A")
+        XCTAssertEqual(data.neverSave, ["a.test"])
+        XCTAssertTrue(data.generated.isEmpty)
+    }
+
+    func testGeneratedPasswordIsKeptUntilSaved() async throws {
+        let (store, bridge, item) = try await makeBridge()
+        let password = try XCTUnwrap(bridge.handle(BridgeRequest(type: "generate", url: "https://boutique.test/compte", limit: 12), from: chrome).password)
+        XCTAssertEqual(password.count, 12)
+        XCTAssertEqual(store.data.generated.map(\.password), [password])
+        XCTAssertEqual(store.data.generated.map(\.origin), ["https://boutique.test"])
+        XCTAssertEqual(bridge.handle(BridgeRequest(type: "generate", url: "https://boutique.test", limit: 6), from: chrome).error, "denied")
+        var changed = item
+        changed.password = password
+        try store.save(changed)
+        XCTAssertTrue(store.data.generated.isEmpty)
+    }
+
+    func testSuggestionsCanBeTurnedOff() async throws {
+        let (_, bridge, _) = try await makeBridge()
+        XCTAssertEqual(bridge.handle(BridgeRequest(type: "suggest", url: "https://boutique.test"), from: chrome).items?.count, 1)
+        bridge.suggestsInPages = { false }
+        XCTAssertEqual(bridge.handle(BridgeRequest(type: "suggest", url: "https://boutique.test"), from: chrome).error, "off")
+    }
+
+    func testPasswordChangeFindsTheRightAccount() async throws {
+        let (store, bridge, _) = try await makeBridge()
+        let second = Item(title: "Boutique 2", username: "koffi", password: "ancien-koffi", urls: ["https://boutique.test"])
+        try store.save(second)
+        var proposal: Capture?
+        bridge.proposeSave = { capture, _ in proposal = capture }
+        _ = bridge.handle(BridgeRequest(type: "capture", url: "https://boutique.test", username: "", password: "nouveau", current: "ancien-koffi"), from: chrome)
+        XCTAssertEqual(proposal?.existing?.id, second.id)
     }
 
     func testCapture() async throws {

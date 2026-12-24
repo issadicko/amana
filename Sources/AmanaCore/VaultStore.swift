@@ -21,6 +21,7 @@ public final class VaultStore: ObservableObject {
     static let trashDays = 30.0
     static let logLimit = 500
     static let historyLimit = 10
+    static let generatedLimit = 30
 
     public var fileURL: URL { folder.appendingPathComponent("coffre.amana") }
     public var backupsURL: URL { folder.appendingPathComponent("Sauvegardes", isDirectory: true) }
@@ -108,6 +109,7 @@ public final class VaultStore: ObservableObject {
         }
         try update { data in
             if let index = data.items.firstIndex(where: { $0.id == item.id }) { data.items[index] = item } else { data.items.append(item) }
+            data.generated.removeAll { $0.password == item.password }
             data.log.append(LogEntry(action: old == nil ? .created : .updated, itemID: item.id, title: item.title, source: source))
         }
     }
@@ -118,6 +120,10 @@ public final class VaultStore: ObservableObject {
             data.items[index].lastUsedAt = Date()
             data.log.append(LogEntry(action: action, itemID: id, title: data.items[index].title, source: source))
         }
+    }
+
+    public func recordGenerated(_ password: String, for origin: String) throws {
+        try update { $0.generated = Array(($0.generated + [GeneratedPassword(origin: origin, password: password)]).suffix(Self.generatedLimit)) }
     }
 
     public func toggleFavorite(_ id: UUID) throws {

@@ -71,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         bridge.copy = { [weak self] in self?.model.copy($0) }
         bridge.rules = { Preferences.shared.rules }
+        bridge.suggestsInPages = { Preferences.shared.suggestsInPages }
         // Reporté : la réponse part vers Chrome avant l'ouverture de la fenêtre.
         bridge.requestApproval = { [weak self] browser in DispatchQueue.main.async { self?.askApproval(browser) } }
         bridge.proposeSave = { [weak self] capture, browser in

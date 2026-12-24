@@ -1,64 +1,174 @@
-// Affiche un bouton dans le champ de connexion actif et signale l'envoi d'un mot de passe.
-// Ce script ne reçoit jamais de mot de passe : le bouton ouvre seulement le menu de l'extension, hors de la page.
+// Affiche les propositions d'Amana sous le champ de connexion actif et signale l'envoi d'un mot de passe.
+// Ce script voit le nom des comptes du site, jamais les mots de passe : `background.js` les place lui-même dans les champs.
 (() => {
   // Après une mise à jour de l'extension, l'ancien script reste dans la page mais ne peut plus parler à personne.
-  const send = (message) => { if (chrome.runtime?.id) chrome.runtime.sendMessage(message).catch(() => {}); };
+  const send = async (message) => { try { return chrome.runtime?.id ? await chrome.runtime.sendMessage(message) : undefined; } catch { return undefined; } };
 
-  // ---- Bouton
-  let holder, target;
-  const button = () => {
-    if (holder) return holder;
+  // ---- Éléments affichés. La racine « closed » empêche la page de lire le menu.
+  let holder, icon, menu, target, mode, selected = -1, request = 0;
+  // Chrome surveille si le menu est vraiment visible : ni couvert, ni transparent, ni déformé.
+  let visibleSince = 0;
+  // Le remplissage déplace le focus d'un champ à l'autre : le menu ignore ces mouvements.
+  let isFilling = false;
+
+  const build = () => {
     holder = document.createElement("div");
-    holder.style.cssText = "all:initial;position:fixed;z-index:2147483647;display:none";
+    holder.popover = "manual";
+    holder.style.cssText = "all:initial;position:fixed;inset:auto;margin:0;padding:0;border:0;background:none;overflow:visible;display:none";
     const root = holder.attachShadow({ mode: "closed" });
     root.innerHTML = `<style>
-      button{all:unset;box-sizing:border-box;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#0a6b4c;cursor:pointer}
-      button:hover{background:#0f7d59}
+      :host{color-scheme:light dark}
+      *{box-sizing:border-box}
+      button{all:unset;box-sizing:border-box;cursor:pointer}
+      .icon{position:absolute;display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:#0a6b4c}
+      .icon:hover{background:#0f7d59}
       svg{width:14px;height:14px;fill:#fff}
-    </style><button type="button" tabindex="-1" aria-label="Ouvrir Amana" title="Ouvrir Amana">
-      <svg viewBox="0 0 16 16"><path d="M8 1.5a4 4 0 0 0-1.6 7.7L5.6 14h4.8l-.8-4.8A4 4 0 0 0 8 1.5z"/></svg></button>`;
-    // `mousedown` : le champ garde le focus.
-    root.querySelector("button").addEventListener("mousedown", (event) => {
-      event.preventDefault();
-      if (event.isTrusted) send({ type: "openPopup" });
-    });
-    document.documentElement.append(holder);
-    return holder;
+      .menu{position:absolute;width:280px;max-height:236px;overflow-y:auto;padding:5px;border-radius:11px;border:1px solid light-dark(#cfd8d4,#444b51);
+        background:light-dark(#fff,#1e2124);color:light-dark(#17201d,#eef2f0);font:13.5px/1.35 system-ui,sans-serif;box-shadow:0 6px 22px rgb(0 0 0/.22)}
+      .menu[hidden]{display:none}
+      .row{display:block;width:100%;padding:7px 10px;border-radius:7px}
+      .row:hover,.row.on{background:light-dark(#dff5ed,#1c3f34)}
+      b,span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      b{font-weight:550}
+      span,p{color:light-dark(#57635f,#a3aeaa)}
+      p{margin:0;padding:7px 10px}
+    </style><button class="icon" type="button" tabindex="-1" aria-label="Ouvrir Amana" title="Ouvrir Amana">
+      <svg viewBox="0 0 16 16"><path d="M8 1.5a4 4 0 0 0-1.6 7.7L5.6 14h4.8l-.8-4.8A4 4 0 0 0 8 1.5z"/></svg></button>
+      <div class="menu" role="listbox" aria-label="Propositions d'Amana" hidden></div>`;
+    icon = root.querySelector(".icon");
+    menu = root.querySelector(".menu");
+    // Le champ garde le focus pendant le clic.
+    root.addEventListener("mousedown", (event) => event.preventDefault());
+    icon.addEventListener("click", (event) => { if (event.isTrusted) send({ type: "openPopup" }); });
+    new IntersectionObserver(([entry]) => { visibleSince = entry.isVisible ? visibleSince || performance.now() : 0; },
+      { threshold: [0, 0.5, 0.9, 1], trackVisibility: true, delay: 100 }).observe(menu);
   };
 
   const place = () => {
     if (!target?.isConnected) return hide();
     const box = target.getBoundingClientRect();
     if (box.width < 90) return hide();
-    // Beaucoup de sites mettent leur propre bouton « œil » à droite : on se place à côté, à l'extérieur si l'espace existe.
-    const outside = box.right + 32 < innerWidth;
-    const el = button();
-    el.style.left = `${outside ? box.right + 6 : box.right - 62}px`;
-    el.style.top = `${box.top + (box.height - 24) / 2}px`;
-    el.style.display = "block";
+    if (!holder) build();
+    // Une boîte de dialogue modale bloque tout ce qui est hors d'elle : on s'y installe.
+    const parent = target.closest("dialog:modal") ?? document.documentElement;
+    if (holder.parentNode !== parent) parent.append(holder);
+    holder.style.display = "block";
+    // Couche supérieure de Chrome : aucun `z-index` de la page ne passe devant.
+    if (!holder.matches(":popover-open")) holder.showPopover();
+    holder.style.left = "0"; holder.style.top = "0";
+    // Beaucoup de sites mettent leur propre bouton « œil » à droite : on se place à l'extérieur si l'espace existe.
+    icon.style.left = `${box.right + 32 < innerWidth ? box.right + 6 : box.right - 62}px`;
+    icon.style.top = `${box.top + (box.height - 24) / 2}px`;
+    menu.style.left = `${Math.max(4, Math.min(box.left, innerWidth - 284))}px`;
+    const height = menu.offsetHeight, below = box.bottom + 5;
+    menu.style.top = `${below + height > innerHeight && box.top > height + 5 ? box.top - height - 5 : below}px`;
   };
-  const hide = () => { target = undefined; if (holder) holder.style.display = "none"; };
 
-  document.addEventListener("focusin", (event) => {
+  const closeMenu = () => { request++; selected = -1; visibleSince = 0; if (menu) { menu.hidden = true; menu.replaceChildren(); } };
+  const hide = () => {
+    closeMenu();
+    target = undefined;
+    if (holder) { holder.style.display = "none"; if (holder.isConnected && holder.matches(":popover-open")) holder.hidePopover(); }
+  };
+
+  // ---- Propositions
+  const row = (title, subtitle, action) => {
+    const el = document.createElement("button");
+    el.type = "button"; el.tabIndex = -1; el.className = "row"; el.setAttribute("role", "option");
+    el.append(Object.assign(document.createElement("b"), { textContent: title }));
+    if (subtitle) el.append(Object.assign(document.createElement("span"), { textContent: subtitle }));
+    el.addEventListener("click", (event) => { if (event.isTrusted) run(action); });
+    el.action = action;
+    return el;
+  };
+  const note = (text) => { menu.replaceChildren(Object.assign(document.createElement("p"), { textContent: text })); selected = -1; menu.hidden = false; place();
+    // Le message peut couvrir le bouton d'envoi : il s'efface seul, sauf si un autre menu l'a remplacé.
+    const number = ++request;
+    setTimeout(() => { if (number === request) closeMenu(); }, 3000);
+  };
+
+  /** Une page piégée peut couvrir le menu ou le glisser sous la souris au dernier moment. Il doit être visible depuis 0,4 s. */
+  const run = async (action) => {
+    if (!visibleSince || performance.now() - visibleSince < 400) return;
+    visibleSince = 0;
+    const field = target;
+    isFilling = true;
+    const answer = await send(action);
+    isFilling = false;
+    if (!field.isConnected) return hide();
+    target = field;
+    if (action.type === "unlock") return hide();
+    if (!answer?.ok) return note(answer?.message ?? "Amana n'a pas pu remplir ce champ. Clique sur le bouton vert.");
+    if (action.type === "generate") note("Mot de passe rempli. Amana te proposera de l'enregistrer à l'envoi du formulaire."); else closeMenu();
+  };
+
+  const propose = async () => {
+    const field = target, number = ++request;
+    const answer = await send({ type: "suggest" });
+    // Le champ a changé pendant l'attente.
+    if (number !== request || field !== target || !holder) return;
+    if (answer?.error === "locked") {
+      menu.replaceChildren(row("Déverrouiller Amana", "Le coffre est verrouillé", { type: "unlock" }));
+    } else if (!answer?.ok) { return; } else if (mode === "new") {
+      const limits = amana.find().fresh.map((el) => el.maxLength).filter((n) => n > 0);
+      menu.replaceChildren(row("Utiliser un mot de passe solide", "Généré et confirmé par Amana", { type: "generate", limit: limits.length ? Math.min(...limits) : undefined }));
+    } else {
+      const items = answer.items.filter((item) => mode === "code" ? item.hasCode : item.hasPassword);
+      if (!items.length) return;
+      menu.replaceChildren(...items.slice(0, 8).map((item) => row(item.title, mode === "code" ? "Remplir le code à usage unique" : item.subtitle, { type: "use", id: item.id, code: mode === "code" })));
+    }
+    selected = -1;
+    menu.hidden = false;
+    place();
+  };
+
+  const inspect = (event) => {
     const el = event.composedPath()[0];
-    if (!(el instanceof HTMLInputElement)) return hide();
-    const { user, passwords, code } = amana.find();
-    if ([user, code, ...passwords].includes(el)) { target = el; place(); } else hide();
-  }, true);
-  document.addEventListener("focusout", hide, true);
+    if (isFilling) return;
+    if (!(el instanceof HTMLInputElement)) return event.type === "focusin" ? hide() : undefined;
+    // Un clic dans le champ déjà actif rouvre le menu.
+    if (el === target && !menu?.hidden) return;
+    const { user, current, fresh, passwords, code } = amana.find();
+    if (![user, code, ...passwords].includes(el)) return hide();
+    closeMenu();
+    target = el;
+    mode = el === code ? "code" : fresh.includes(el) ? "new" : el === user && fresh.length && !current ? undefined : "login";
+    place();
+    // Un champ déjà rempli n'a pas besoin de proposition.
+    if (mode && target && !el.value) propose();
+  };
+  document.addEventListener("focusin", inspect, true);
+  document.addEventListener("click", inspect, true);
+  document.addEventListener("focusout", () => isFilling || hide(), true);
+  document.addEventListener("input", (event) => { if (event.isTrusted) closeMenu(); }, true);
   addEventListener("scroll", () => target && place(), { capture: true, passive: true });
   addEventListener("resize", () => target && place(), { passive: true });
+
+  // Clavier : flèches, Entrée, Échap. Écouté avant la page, pour qu'Entrée n'envoie pas le formulaire.
+  addEventListener("keydown", (event) => {
+    if (!event.isTrusted || !menu || menu.hidden) return;
+    const rows = [...menu.querySelectorAll(".row")];
+    if (event.key === "Escape") closeMenu();
+    else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && rows.length) {
+      selected = (selected + (event.key === "ArrowDown" ? 1 : selected < 0 ? 0 : -1) + rows.length) % rows.length;
+      rows.forEach((el, i) => { el.classList.toggle("on", i === selected); el.setAttribute("aria-selected", i === selected); });
+      rows[selected].scrollIntoView({ block: "nearest" });
+    } else if (event.key === "Enter" && rows[selected]) run(rows[selected].action);
+    else return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
 
   // ---- Enregistrement
   let last = "";
   const report = () => {
-    const { username, password } = amana.typed();
+    const { username, password, current } = amana.typed();
     // Les connexions en deux pages envoient d'abord l'identifiant seul.
     if (!password) { if (username) send({ type: "username", username }); return; }
     const key = `${username}\n${password}`;
     if (key === last) return;
     last = key;
-    send({ type: "capture", username, password });
+    send({ type: "capture", username, password, current });
   };
   // Phase de capture : le code du site n'a pas encore vidé les champs.
   document.addEventListener("submit", report, true);

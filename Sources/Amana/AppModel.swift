@@ -7,7 +7,7 @@ import AmanaCore
 @MainActor
 final class AppModel: ObservableObject {
     enum Section: Hashable {
-        case all, favorites, issues, log, trash
+        case all, favorites, issues, generated, log, trash
         case kind(Item.Kind), environment(Item.Environment), tag(String)
     }
 
