@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Amana",
+  "version": "1.0.0",
+  "description": "Remplit tes mots de passe depuis l'app Amana de ce Mac.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtJIk2ErDA8YjVgWma2ahspyPA4CNNbj22tFCzMnn+C1Br1ofS6EUW9ol6VWRo3EfPmqxAg9vNUt4wCaRkSLb15NuWk1Yws+X1DJyGfd39tPwiZyhYckt5PpWuldrOdSP1bHooORoqAB7o/5EfBPCKlm22o5kRH6iV/MyHE7LO+CxSEBJty8w1lt9zeGZ8oGtmrDDWSK+msHLbMVEjoQHlAolWln5Ya4k9S/MInswkjtJDQ1wcRBo7FSHurwh8/Wt8LbvrNhjMg2mrDngO8Xj9dqKt+7bmdRJIOJQRjickDfNOzJcrL3o5SB47pmpm1QWgYo9Ua7cRsqPqhl3KYcChQIDAQAB",
+  "minimum_chrome_version": "127",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Amana" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["fields.js", "content.js"], "all_frames": true, "run_at": "document_idle" }
+  ],
+  "commands": {
+    "_execute_action": { "suggested_key": { "default": "Ctrl+Shift+L" }, "description": "Ouvrir Amana" }
+  },
+  "permissions": ["nativeMessaging", "scripting", "storage"],
+  "host_permissions": ["http://*/*", "https://*/*"]
+}

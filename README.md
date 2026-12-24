@@ -1,0 +1,128 @@
+<img src="docs/icon.png" width="112" alt="Icône d'Amana">
+
+# Amana
+
+Amana est un gestionnaire d'accès pour macOS, avec une extension Chrome. Il garde tes mots de passe, tes serveurs, tes bases de données, tes clés d'API et tes notes dans un fichier chiffré.
+
+L'app n'appelle jamais le réseau. L'extension parle seulement à l'app de ton Mac.
+
+<img src="docs/app.jpg" width="760" alt="Fenêtre d'Amana avec des accès fictifs">
+
+## Installer l'app
+
+Il faut macOS 14 ou plus récent, et Xcode.
+
+```bash
+git clone https://github.com/issadicko/amana.git && cd amana
+```
+
+```bash
+./Scripts/build-app.sh
+```
+
+```bash
+cp -R "dist/Amana.app" /Applications/
+```
+
+```bash
+open "/Applications/Amana.app"
+```
+
+Au premier lancement, choisis un mot de passe maître. L'app affiche ensuite un code de secours, une seule fois. Range ce code hors du Mac : sans lui et sans mot de passe maître, personne ne peut rouvrir le coffre.
+
+## Installer l'extension
+
+<img src="docs/extension.png" width="300" alt="Menu de l'extension sur un site d'essai">
+
+1. Dans l'app, ouvre Réglages > Navigateurs et active Google Chrome.
+2. Clique sur « Afficher le dossier ».
+3. Dans Chrome, ouvre `chrome://extensions` et active « Mode développeur ».
+4. Glisse le dossier « Extension » sur cette page.
+5. Ouvre l'extension avec ⌘⇧L. L'app te demande d'autoriser ce navigateur.
+
+Après une mise à jour de l'app, clique sur le bouton de rechargement de l'extension dans `chrome://extensions`.
+
+Brave, Edge, Chromium et Vivaldi apparaissent aussi dans les réglages. Seul Chrome for Testing a été essayé.
+
+## Utiliser
+
+| Touches | Action |
+| --- | --- |
+| ⌃⌥P | Ouvrir la recherche rapide, depuis n'importe quelle app |
+| ↩ | Copier le mot de passe |
+| ⇧↩ | Copier l'identifiant |
+| ⌥↩ | Copier le code à usage unique |
+| ⌘↩ | Ouvrir l'accès dans l'app |
+| ⌘N | Créer un accès |
+| ⌘L | Verrouiller |
+| ⌘⇧L | Ouvrir l'extension, dans Chrome |
+
+- **Remplir un site.** Ouvre l'extension, puis appuie sur ↩. Le bouton vert à côté d'un champ ouvre le même menu.
+- **Enregistrer un compte.** Connecte-toi normalement. L'app propose d'enregistrer le mot de passe dans une fenêtre en haut à droite de l'écran.
+- **Reprendre tes mots de passe.** Réglages > Données importe le CSV exporté par Chrome, Firefox, Safari, Bitwarden ou 1Password.
+- **Corriger.** « À corriger » liste les mots de passe faibles, réutilisés, vieux de plus d'un an, et les accès expirés.
+- **Suivre.** Le journal garde les 500 derniers événements : quel secret, à quelle heure, par quelle app.
+
+## Sécurité
+
+### Le coffre
+
+Une clé aléatoire de 256 bits chiffre les données avec AES-GCM. Trois moyens d'accès ouvrent chacun leur propre copie chiffrée de cette clé :
+
+- **Le mot de passe maître**, ralenti par 600 000 tours de PBKDF2-SHA512. L'algorithme Argon2id résiste mieux aux cartes graphiques, mais macOS ne le fournit pas. J'ai préféré PBKDF2 à une dépendance externe.
+- **Le code de secours**, qui vaut 160 bits de hasard.
+- **Touch ID**, si tu l'actives. La Secure Enclave garde la clé et exige ton empreinte à chaque ouverture.
+
+Le coffre se verrouille après 10 minutes sans activité, à la mise en veille et au verrouillage de la session.
+
+### L'extension
+
+Chrome lance un petit relais, `AmanaHost`, qui transmet chaque demande à l'app par un socket local. L'app contrôle quatre points :
+
+1. Le programme connecté est bien son propre relais. Elle compare l'empreinte de son code.
+2. Tu as autorisé le navigateur qui a lancé ce relais. Elle le reconnaît à sa signature.
+3. L'adresse de la page correspond à l'accès. `example.com` couvre `login.example.com`, mais pas `example.com.pirate.net`. Un accès https ne se remplit jamais sur une page http.
+4. Le coffre est ouvert.
+
+L'extension reçoit un seul mot de passe à la fois, et seulement après ton clic. Elle n'en stocke aucun. Le bouton placé dans la page ouvre le menu de Chrome, donc une page piégée ne peut pas déclencher un remplissage.
+
+### Ce qu'Amana ne protège pas
+
+- Un logiciel malveillant qui tourne avec ton compte peut lire l'écran et le clavier. Aucun gestionnaire de mots de passe ne résiste à ce cas.
+- Swift ne garantit pas l'effacement immédiat des secrets en mémoire après le verrouillage.
+- Changer le mot de passe maître ne change pas les anciennes sauvegardes. Elles s'ouvrent encore avec l'ancien.
+- Aucun expert externe n'a audité ce code.
+
+## Fichiers
+
+| Chemin | Contenu |
+| --- | --- |
+| `~/Library/Application Support/Amana/coffre.amana` | Le coffre chiffré |
+| `~/Library/Application Support/Amana/Sauvegardes` | Une copie par jour d'utilisation, les dix dernières |
+| `~/Library/Application Support/Amana/Extension` | L'extension à charger dans Chrome |
+
+## Développer
+
+```bash
+swift test
+```
+
+Pour essayer l'app sans toucher à ton coffre, crée un coffre fictif dans un autre dossier :
+
+```bash
+AMANA_DATA_DIR=/tmp/amana swift run AmanaDemo
+```
+
+```bash
+open --env AMANA_DATA_DIR=/tmp/amana "dist/Amana.app"
+```
+
+| Dossier | Contenu |
+| --- | --- |
+| `Sources/AmanaCore` | Chiffrement, stockage, règles de site, réponses à l'extension |
+| `Sources/Amana` | L'interface et le serveur local |
+| `Sources/AmanaHost` | Le relais lancé par Chrome |
+| `Sources/AmanaDemo` | Le générateur de coffre fictif |
+| `extension` | L'extension Chrome, sans étape de construction |
+
+Le projet n'utilise aucune dépendance externe.

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Amana</title>
+<link rel="stylesheet" href="popup.css">
+<body>
+  <section id="gate" hidden>
+    <img src="icons/128.png" width="56" height="56" alt="">
+    <h1 id="gate-title"></h1>
+    <p id="gate-text"></p>
+    <button id="gate-action" class="primary"></button>
+  </section>
+
+  <section id="vault" hidden>
+    <header>
+      <input id="search" type="search" placeholder="Chercher un accès" aria-label="Chercher un accès" autocomplete="off" spellcheck="false">
+    </header>
+    <main>
+      <h2 id="heading"></h2>
+      <ul id="list"></ul>
+      <p id="empty" hidden></p>
+    </main>
+    <footer>
+      <button id="new">Nouvel accès</button>
+      <button id="open">Ouvrir l'app</button>
+      <button id="lock">Verrouiller</button>
+    </footer>
+  </section>
+
+  <form id="create" autocomplete="off" hidden>
+    <h1>Nouvel accès</h1>
+    <p id="create-site"></p>
+    <label>Nom<input id="create-title" required maxlength="200"></label>
+    <label>Identifiant<input id="create-user" maxlength="300"></label>
+    <label>Mot de passe
+      <span class="row"><input id="create-password" class="mono" required spellcheck="false"><button type="button" id="again">Un autre</button></span>
+    </label>
+    <div class="actions"><button type="button" id="cancel">Annuler</button><button class="primary">Enregistrer et remplir</button></div>
+  </form>
+
+  <p id="status" role="status" hidden></p>
+  <script src="popup.js" type="module"></script>
+</body>
+</html>
