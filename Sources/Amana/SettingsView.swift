@@ -7,17 +7,20 @@ struct SettingsView: View {
     @ObservedObject var preferences = Preferences.shared
     @ObservedObject var model: AppModel
     @ObservedObject var store: VaultStore
+    @State var tab = "general"
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
     @State private var error: String?
     @State private var changesPassword = false
+    @State private var usesAgent = SSHConfig().isLinked
     @State private var linked = Set(BrowserLink.all.filter(\.isLinked).map(\.id))
 
     var body: some View {
-        TabView {
-            general.tabItem { Label("Général", systemImage: "gearshape") }
-            security.tabItem { Label("Sécurité", systemImage: "lock.shield") }
-            browsers.tabItem { Label("Navigateurs", systemImage: "globe") }
-            vault.tabItem { Label("Données", systemImage: "externaldrive") }
+        TabView(selection: $tab) {
+            general.tabItem { Label("Général", systemImage: "gearshape") }.tag("general")
+            security.tabItem { Label("Sécurité", systemImage: "lock.shield") }.tag("security")
+            browsers.tabItem { Label("Navigateurs", systemImage: "globe") }.tag("browsers")
+            ssh.tabItem { Label("SSH", systemImage: "terminal") }.tag("ssh")
+            vault.tabItem { Label("Données", systemImage: "externaldrive") }.tag("vault")
         }
         .formStyle(.grouped)
         .tint(Theme.control)
@@ -108,6 +111,33 @@ struct SettingsView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var ssh: some View {
+        Form {
+            Section {
+                Toggle("Activer l'agent SSH", isOn: $preferences.runsSSHAgent)
+            } footer: {
+                Text("`ssh` et `git` se connectent avec les clés privées de tes accès « Serveur ». Amana te demande ton accord, signe, et la clé reste dans le coffre.").foregroundStyle(.secondary)
+            }
+            Section {
+                LabeledContent("Fichier ~/.ssh/config") {
+                    Button(usesAgent ? "Retirer" : "Relier") {
+                        attempt { let config = SSHConfig(); if usesAgent { try config.unlink() } else { try config.link() } }
+                        usesAgent = SSHConfig().isLinked
+                    }
+                }
+                Text(SSHConfig().lines).font(.system(.callout, design: .monospaced)).textSelection(.enabled)
+                if SSHConfig().hasOtherAgent { Label("Ton fichier déclare déjà un autre agent (IdentityAgent). S'il est placé plus haut, il passe avant Amana.", systemImage: "exclamationmark.triangle").foregroundStyle(Theme.warning) }
+            } header: { Text("Relier ssh et git") } footer: {
+                Text(usesAgent ? "Ces lignes sont dans ton fichier. Si Amana est fermée, `ssh` reprend tes clés habituelles." : "« Relier » ajoute ces lignes à la fin du fichier, sans changer le reste.").foregroundStyle(.secondary)
+            }.disabled(!preferences.runsSSHAgent && !usesAgent)
+            Section {
+                LabeledContent("Signer les commits git") {
+                    CopyButton(title: "Copier la commande", label: "Copier la commande SSH_AUTH_SOCK") { model.copy("export SSH_AUTH_SOCK=\"\(Product.agentSocketPath)\"", isSecret: false) }
+                }
+            } footer: { Text("La signature des commits ne lit pas ~/.ssh/config. Colle cette ligne dans ~/.zshrc si tu l'utilises.").foregroundStyle(.secondary) }
         }
     }
 

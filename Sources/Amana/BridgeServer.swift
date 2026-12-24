@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Security
 import AmanaCore
 
@@ -7,51 +7,26 @@ import AmanaCore
 /// Le serveur n'accepte que notre propre relais, reconnu à l'empreinte de son code. Il identifie ensuite le navigateur qui a lancé le relais.
 final class BridgeServer {
     typealias Handler = @MainActor (BridgeRequest, Browser) -> BridgeResponse
-    private let descriptor: Int32
-    private let source: DispatchSourceRead
-    private let queue = DispatchQueue(label: "bridge", attributes: .concurrent)
+    private let listener: LocalListener
 
     init(handler: @escaping Handler) throws {
-        signal(SIGPIPE, SIG_IGN)
-        let path = Product.socketPath
-        try FileManager.default.createDirectory(at: Product.dataFolder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        let descriptor = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard descriptor >= 0 else { throw VaultError("Socket refusé (erreur \(errno)).") }
-        unlink(path)
-        guard Frame.withSocketAddress(path, { bind(descriptor, $0, $1) }) == 0, chmod(path, 0o600) == 0, listen(descriptor, 16) == 0 else {
-            close(descriptor)
-            throw VaultError("Socket indisponible (erreur \(errno)).")
+        listener = try LocalListener(path: Product.socketPath) { client in
+            var timeout = timeval(tv_sec: 5, tv_usec: 0)
+            setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+            guard let browser = Peer.browser(for: client), let message = Frame.read(client),
+                  let request = try? JSONDecoder().decode(BridgeRequest.self, from: message) else { return }
+            let response = DispatchQueue.main.sync { MainActor.assumeIsolated { handler(request, browser) } }
+            if let data = try? JSONEncoder().encode(response) { Frame.write(data, to: client) }
         }
-        self.descriptor = descriptor
-        source = DispatchSource.makeReadSource(fileDescriptor: descriptor, queue: queue)
-        source.setEventHandler { [queue] in
-            let client = accept(descriptor, nil, nil)
-            guard client >= 0 else { return }
-            queue.async {
-                defer { close(client) }
-                var timeout = timeval(tv_sec: 5, tv_usec: 0)
-                setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
-                guard let browser = Peer.browser(for: client), let message = Frame.read(client),
-                      let request = try? JSONDecoder().decode(BridgeRequest.self, from: message) else { return }
-                let response = DispatchQueue.main.sync { MainActor.assumeIsolated { handler(request, browser) } }
-                if let data = try? JSONEncoder().encode(response) { Frame.write(data, to: client) }
-            }
-        }
-        source.resume()
     }
 
-    func stop() {
-        source.cancel()
-        close(descriptor)
-        unlink(Product.socketPath)
-    }
+    func stop() { listener.stop() }
 }
 
 /// Identifie le programme au bout du socket.
 enum Peer {
     static func browser(for client: Int32) -> Browser? {
-        var user: uid_t = 0, group: gid_t = 0
-        guard getpeereid(client, &user, &group) == 0, user == getuid() else { return nil }
+        guard isSameUser(client) else { return nil }
 
         // Le jeton d'audit désigne le processus sans ambiguïté, même si son numéro est réutilisé.
         var token = audit_token_t(), size = socklen_t(MemoryLayout<audit_token_t>.size)
@@ -62,12 +37,50 @@ enum Peer {
             return nil
         }
 
-        var pid: pid_t = 0
-        size = socklen_t(MemoryLayout<pid_t>.size)
-        guard getsockopt(client, 0, 0x002 /* LOCAL_PEERPID */, &pid, &size) == 0 else { return nil }
+        guard let pid = pid(of: client), let parent = parent(of: pid) else { return nil }
+        return describe(parent)
+    }
+
+    private static func isSameUser(_ client: Int32) -> Bool {
+        var user: uid_t = 0, group: gid_t = 0
+        return getpeereid(client, &user, &group) == 0 && user == getuid()
+    }
+
+    private static func pid(of client: Int32) -> pid_t? {
+        var pid: pid_t = 0, size = socklen_t(MemoryLayout<pid_t>.size)
+        return getsockopt(client, 0, 0x002 /* LOCAL_PEERPID */, &pid, &size) == 0 ? pid : nil
+    }
+
+    private static func parent(of pid: pid_t) -> pid_t? {
         var info = proc_bsdinfo()
         guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, Int32(MemoryLayout<proc_bsdinfo>.size)) > 0, info.pbi_ppid > 1 else { return nil }
-        return describe(pid_t(info.pbi_ppid))
+        return pid_t(info.pbi_ppid)
+    }
+
+    /// Le programme qui utilise l'agent SSH : sa commande, et l'app d'où elle part (Terminal, un éditeur…).
+    static func program(for client: Int32) -> SSHProgram? {
+        guard isSameUser(client), let pid = pid(of: client) else { return nil }
+        var app: Browser?, current: pid_t? = pid
+        while let candidate = current, app == nil {
+            // Un simple outil n'a pas d'identifiant de paquet : on remonte jusqu'à une vraie app.
+            if NSRunningApplication(processIdentifier: candidate)?.bundleIdentifier != nil { app = describe(candidate) }
+            current = parent(of: candidate)
+        }
+        return SSHProgram(command: command(of: pid), app: app)
+    }
+
+    /// Ligne de commande d'un processus : le nombre d'arguments, le chemin, des zéros, puis les arguments.
+    private static func command(of pid: pid_t) -> String {
+        var name = [CTL_KERN, KERN_PROCARGS2, pid], size = 0
+        guard sysctl(&name, 3, nil, &size, nil, 0) == 0, size > 4 else { return "" }
+        var buffer = [UInt8](repeating: 0, count: size)
+        guard sysctl(&name, 3, &buffer, &size, nil, 0) == 0, size > 4 else { return "" }
+        let count = Int(buffer.withUnsafeBytes { $0.loadUnaligned(as: Int32.self) })
+        let rest = buffer[4..<size].drop { $0 != 0 }.drop { $0 == 0 }
+        let arguments = rest.split(separator: 0, maxSplits: count, omittingEmptySubsequences: false).prefix(count).map { String(decoding: $0, as: UTF8.self) }
+        // Un argument peut contenir des retours à la ligne ou des caractères invisibles qui tromperaient l'œil.
+        let text = arguments.joined(separator: " ").unicodeScalars.map { CharacterSet.controlCharacters.contains($0) ? " " : String($0) }.joined()
+        return (arguments.first?.contains("/") == true ? text.replacingOccurrences(of: arguments[0], with: (arguments[0] as NSString).lastPathComponent, options: .anchored) : text)
     }
 
     private static func describe(_ pid: pid_t) -> Browser? {

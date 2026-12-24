@@ -212,9 +212,10 @@ public final class Bridge {
 public enum Frame {
     public static let limit = 1_000_000
 
-    public static func read(_ descriptor: Int32) -> Data? {
+    /// Chrome écrit la taille avec l'octet faible en premier. SSH fait l'inverse : `isSSH`.
+    public static func read(_ descriptor: Int32, isSSH: Bool = false) -> Data? {
         guard let header = readExactly(descriptor, 4) else { return nil }
-        let size = header.reversed().reduce(0) { $0 << 8 | Int($1) }
+        let size = (isSSH ? Array(header) : header.reversed()).reduce(0) { $0 << 8 | Int($1) }
         guard size > 0, size <= limit else { return nil }
         return readExactly(descriptor, size)
     }
@@ -231,8 +232,9 @@ public enum Frame {
     }
 
     @discardableResult
-    public static func write(_ payload: Data, to descriptor: Int32) -> Bool {
-        let data = withUnsafeBytes(of: UInt32(payload.count).littleEndian) { Data($0) } + payload
+    public static func write(_ payload: Data, to descriptor: Int32, isSSH: Bool = false) -> Bool {
+        let size = UInt32(payload.count)
+        let data = withUnsafeBytes(of: isSSH ? size.bigEndian : size.littleEndian) { Data($0) } + payload
         var done = 0
         while done < data.count {
             let n = data.withUnsafeBytes { Darwin.write(descriptor, $0.baseAddress! + done, data.count - done) }

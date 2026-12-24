@@ -43,6 +43,11 @@ if ProcessInfo.processInfo.environment["AMANA_DEMO_SET"] == "perso" {
     add(.login, "Santé", "awa.traore", rules.generate(), ["https://sante.exemple.com"]) { $0.tags = ["famille"] }
     add(.server, "Wifi du salon", "admin", rules.generate()) { $0.host = "192.168.1.1"; $0.tags = ["maison"] }
 }
+// Une vraie clé privée, pour essayer l'agent SSH.
+if let path = ProcessInfo.processInfo.environment["AMANA_DEMO_KEY"] {
+    add(.server, "Serveur d'essai", NSUserName(), "") { $0.host = "127.0.0.1"; $0.port = "2299"; $0.privateKey = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""; $0.environment = .staging }
+    for n in 1...7 { add(.server, "Autre clé \(n)", "deploy", "") { $0.host = "10.0.0.\(n)"; $0.privateKey = SSHKey.generate() } }
+}
 let demo = items
 // Autorise d'avance un navigateur d'essai non signé, désigné par l'empreinte de son code (`codesign -dvvv`, ligne CDHash).
 let browser = ProcessInfo.processInfo.environment["AMANA_DEMO_BROWSER"].map { Browser(id: "empreinte/\($0)", name: "Navigateur d'essai", isSigned: false) }

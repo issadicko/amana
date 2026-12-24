@@ -91,7 +91,39 @@ struct ItemEditor: View {
                     TextField("Clé privée", text: $item.privateKey, prompt: Text("-----BEGIN OPENSSH PRIVATE KEY-----"), axis: .vertical)
                         .lineLimit(1...4).font(.system(.callout, design: .monospaced)).labelsHidden()
                 }
+                HStack {
+                    if !item.privateKey.isEmpty { keyStatus }
+                    Spacer()
+                    Button("Choisir un fichier…", action: chooseKey)
+                    Button("Créer une clé") { item.privateKey = SSHKey.generate() }.disabled(!item.privateKey.isEmpty)
+                }
             }
+        }
+    }
+
+    @ViewBuilder private var keyStatus: some View {
+        switch Result(catching: { try SSHKey(item.privateKey) }) {
+        case .success(let key): Label(key.type, systemImage: "checkmark.circle").foregroundStyle(.secondary)
+        case .failure(let error): Text(error.localizedDescription).foregroundStyle(Theme.bad).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func chooseKey() {
+        let panel = NSOpenPanel()
+        panel.showsHiddenFiles = true
+        panel.directoryURL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ssh")
+        panel.message = "Choisis la clé privée, le fichier sans « .pub »."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            _ = try SSHKey(text)
+            item.privateKey = text
+        } catch {
+            // L'éditeur couvre la fenêtre : l'alerte du modèle resterait cachée dessous.
+            let alert = NSAlert()
+            alert.messageText = "Clé non importée"
+            alert.informativeText = error is VaultError ? error.localizedDescription : SSHKey.unreadable.message
+            alert.runModal()
         }
     }
 

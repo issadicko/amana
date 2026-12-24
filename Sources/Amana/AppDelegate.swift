@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private lazy var phishingAlert = PhishingAlertController(model: model)
     private lazy var bridge = Bridge(store: model.store)
     private var server: BridgeServer?
+    private lazy var agent = SSHAgentController(model: model)
     private var statusItem: NSStatusItem!
     private var mainWindow: NSWindow?
     private var settingsWindow: NSWindow?
@@ -23,6 +24,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         NSApp.mainMenu = makeMainMenu()
         makeStatusItem()
         startBridge()
+        agent.showVault = { [weak self] in
+            guard let self else { return false }
+            let wasHidden = mainWindow?.isVisible != true
+            showMainWindow()
+            return wasHidden
+        }
+        agent.hideVault = { [weak self] in self?.mainWindow?.close() }
 
         let preferences = Preferences.shared
         preferences.$shortcut.sink { [weak self] in self?.register($0) }.store(in: &subscriptions)
@@ -33,15 +41,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             self?.statusItem.button?.image = Self.statusImage(open: $0 == .unlocked)
             if $0 != .unlocked { self?.panel.close(); self?.savePrompt.close(); self?.phishingAlert.close() }
         }.store(in: &subscriptions)
+        preferences.$runsSSHAgent.sink { [weak self] in self?.agent.setRunning($0) }.store(in: &subscriptions)
         BrowserLink.refresh()
         if model.store.state == .missing { showMainWindow() }
         #if DEBUG
         // Essais automatisés : ouvre un coffre fictif sans saisie. Ce code n'existe pas dans la version publiée.
         let environment = ProcessInfo.processInfo.environment
         if environment["AMANA_DATA_DIR"] != nil, let password = environment["AMANA_DEMO_PASSWORD"] {
+            if environment["AMANA_DEMO_SSH"] != nil { agent.setRunning(true) }
             Task {
+                if let delay = environment["AMANA_DEMO_DELAY"].flatMap(Double.init) { try? await Task.sleep(for: .seconds(delay)) }
                 try? await model.store.unlock(password: password)
                 if let title = environment["AMANA_DEMO_SHOW"] { showMainWindow(); model.selection = model.store.items.first { $0.title == title }?.id }
+                switch environment["AMANA_DEMO_OPEN"] {
+                case "settings": showSettings(tab: "ssh")
+                case "editor": model.draft = model.selection.flatMap(model.store.item)
+                default: break
+                }
             }
         }
         #endif
@@ -50,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func applicationWillTerminate(_ notification: Notification) {
         model.clearClipboard()
         server?.stop()
+        agent.setRunning(false)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -184,9 +201,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         present(mainWindow!)
     }
 
-    private func showSettings() {
+    private func showSettings(tab: String = "general") {
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, store: model.store)))
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, store: model.store, tab: tab)))
             window.title = "Réglages d'\(Product.name)"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
@@ -199,6 +216,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     func windowWillClose(_ notification: Notification) {
         let closing = notification.object as? NSWindow
+        if closing === mainWindow { agent.vaultWindowClosed() }
         let others = [mainWindow, settingsWindow].compactMap { $0 }.filter { $0 !== closing && ($0.isVisible || $0.isMiniaturized) }
         if others.isEmpty { NSApp.setActivationPolicy(.accessory) }
     }

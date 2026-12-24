@@ -70,7 +70,26 @@ Brave, Edge, Chromium et Vivaldi apparaissent aussi dans les réglages. Seul Chr
 - **Reprendre tes mots de passe.** Réglages > Données importe le CSV exporté par Chrome, Firefox, Safari, Bitwarden ou 1Password.
 - **Repérer un faux site.** Si tu tapes un mot de passe du coffre sur un autre domaine, Amana affiche les deux adresses et retient le premier envoi du formulaire. « Je connais ce site » arrête l'alerte pour cette adresse.
 - **Corriger.** « À corriger » liste les mots de passe faibles, réutilisés, vieux de plus d'un an, et les accès expirés.
+- **Se connecter en SSH.** `ssh` et `git` utilisent les clés privées du coffre, après ton accord. Voir [L'agent SSH](#lagent-ssh).
 - **Suivre.** Le journal garde les 500 derniers événements : quel secret, à quelle heure, par quelle app.
+
+## L'agent SSH
+
+Quand tu tapes `git push` ou `ssh prod`, Amana affiche une demande avec la clé, l'app et la commande. Si tu acceptes, elle signe la connexion. La clé privée ne quitte pas l'app.
+
+1. Crée un accès « Serveur ». Choisis ta clé dans `~/.ssh`, ou clique sur « Créer une clé ».
+2. Pour une clé créée dans Amana, copie la clé publique depuis la fiche et ajoute-la au serveur ou à GitHub.
+3. Dans Réglages > SSH, active l'agent et clique sur « Relier ».
+4. Teste ta connexion. Quand elle marche, tu peux retirer la copie de la clé qui reste dans `~/.ssh`. Garde d'abord une sauvegarde du coffre.
+
+Remplis le champ « Hôte » (`github.com`, par exemple) : Amana propose cette clé en premier. Beaucoup de serveurs coupent la connexion après six clés refusées.
+
+- **« Jusqu'au verrouillage »** accepte les demandes suivantes de la même app pour la même clé.
+- **Si le coffre est fermé**, la fenêtre s'ouvre et `ssh` attend une minute. Si tu la fermes sans déverrouiller, l'agent ne redemande rien pendant deux minutes.
+- **Si Amana est fermée**, `ssh` utilise tes clés habituelles.
+- **Pour signer tes commits**, ajoute à `~/.zshrc` la ligne `SSH_AUTH_SOCK` copiée depuis Réglages > SSH.
+
+Les clés Ed25519, ECDSA et RSA marchent. Amana ne lit pas encore les clés protégées par une phrase secrète. Elle ne marche pas avec les serveurs qui exigent une signature RSA avec SHA-1.
 
 ## Sécurité
 
@@ -107,6 +126,14 @@ L'extension envoie à l'app chaque mot de passe que tu tapes, après une pause d
 
 L'alerte réduit le risque sans le supprimer. Une fausse page peut lire chaque touche avant l'envoi : après une alerte, change le mot de passe si le site est faux. L'alerte ne marche pas quand le coffre est verrouillé, ni sur un faux champ qui n'est pas un vrai champ de mot de passe.
 
+### L'agent SSH
+
+L'agent est désactivé par défaut. Il écoute sur un socket que seul ton compte peut ouvrir, et il ne signe que deux choses : une connexion SSH ou un contenu au format de `ssh-keygen -Y`. Il refuse le reste.
+
+La fenêtre d'accord ne prend pas le clavier, donc une touche tapée dans le terminal ne peut pas accepter à ta place. Si la demande vient d'un serveur distant (`ssh -A`), elle affiche un avertissement et « Jusqu'au verrouillage » disparaît.
+
+La commande affichée aide à reconnaître la demande, mais un programme malveillant peut la falsifier. Si tu n'as rien lancé, refuse.
+
 ### Ce qu'Amana ne protège pas
 
 - Un logiciel malveillant qui tourne avec ton compte peut lire l'écran et le clavier. Aucun gestionnaire de mots de passe ne résiste à ce cas.
@@ -120,6 +147,7 @@ L'alerte réduit le risque sans le supprimer. Une fausse page peut lire chaque t
 | --- | --- |
 | `~/Library/Application Support/Amana/coffre.amana` | Le coffre chiffré |
 | `~/Library/Application Support/Amana/Sauvegardes` | Une copie par jour d'utilisation, les dix dernières |
+| `~/Library/Application Support/Amana/agent.sock` | Le socket de l'agent SSH, présent quand il est actif |
 | `~/Library/Application Support/Amana/Extension` | L'extension à charger dans Chrome |
 
 ## Développer

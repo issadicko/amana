@@ -16,6 +16,7 @@ public enum Product {
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(folder, isDirectory: true)
     }
     public static var socketPath: String { dataFolder.appendingPathComponent("bridge.sock").path }
+    public static var agentSocketPath: String { dataFolder.appendingPathComponent("agent.sock").path }
 }
 
 public struct VaultError: LocalizedError, Equatable {

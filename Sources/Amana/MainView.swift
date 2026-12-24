@@ -223,6 +223,12 @@ struct ItemDetail: View {
                     LabeledContent("Clé privée") {
                         CopyButton(title: "Copier", label: "Copier la clé privée") { model.copy(item.privateKey); model.attempt { try model.store.recordUse(item.id, .copied) } }
                     }
+                    if let key = try? SSHKey(item.privateKey) {
+                        LabeledContent("Clé publique") {
+                            CopyButton(title: "Copier", label: "Copier la clé publique") { model.copy(key.publicLine(comment: item.title), isSecret: false) }
+                        }
+                        LabeledContent("Empreinte") { Text(key.fingerprint).font(.system(.callout, design: .monospaced)).textSelection(.enabled).lineLimit(1).truncationMode(.middle) }
+                    }
                 }
                 if let expiry = item.expiresAt { LabeledContent("Expire le") { Text(expiry, format: .dateTime.day().month(.wide).year()) } }
             }

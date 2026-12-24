@@ -140,12 +140,13 @@ public struct Item: Codable, Identifiable, Hashable {
 /// Une ligne du journal : qui a lu quel secret, et quand.
 public struct LogEntry: Codable, Identifiable, Hashable {
     public enum Action: String, Codable {
-        case copied, revealed, filled, created, updated, deleted, browserApproved, browserRevoked
+        case copied, revealed, filled, signed, created, updated, deleted, browserApproved, browserRevoked
         public var title: String {
             switch self {
             case .copied: "Secret copié"
             case .revealed: "Mot de passe affiché"
             case .filled: "Rempli dans le navigateur"
+            case .signed: "Clé SSH utilisée"
             case .created: "Accès créé"
             case .updated: "Accès modifié"
             case .deleted: "Accès supprimé"

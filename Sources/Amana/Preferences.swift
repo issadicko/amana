@@ -16,6 +16,7 @@ final class Preferences: ObservableObject {
     @Published var offersToSave: Bool { didSet { store.set(offersToSave, forKey: "offersToSave") } }
     @Published var suggestsInPages: Bool { didSet { store.set(suggestsInPages, forKey: "suggestsInPages") } }
     @Published var checksSites: Bool { didSet { store.set(checksSites, forKey: "checksSites") } }
+    @Published var runsSSHAgent: Bool { didSet { store.set(runsSSHAgent, forKey: "runsSSHAgent") } }
     @Published var rules: PasswordRules { didSet { store.set(try? JSONEncoder().encode(rules), forKey: "rules") } }
     @Published var shortcut: KeyCombo { didSet { store.set(try? JSONEncoder().encode(shortcut), forKey: "shortcut") } }
 
@@ -27,6 +28,7 @@ final class Preferences: ObservableObject {
         offersToSave = store.bool(forKey: "offersToSave")
         suggestsInPages = store.bool(forKey: "suggestsInPages")
         checksSites = store.bool(forKey: "checksSites")
+        runsSSHAgent = store.bool(forKey: "runsSSHAgent")
         rules = store.data(forKey: "rules").flatMap { try? JSONDecoder().decode(PasswordRules.self, from: $0) } ?? PasswordRules()
         shortcut = store.data(forKey: "shortcut").flatMap { try? JSONDecoder().decode(KeyCombo.self, from: $0) } ?? .search
     }
